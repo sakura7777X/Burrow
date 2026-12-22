@@ -1,0 +1,85 @@
+name: 在 Windows 上测试
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'docs/**']
+permissions: { contents: read }
+concurrency: { group: windows-test, cancel-in-progress: true }
+jobs:
+  test:
+    runs-on: windows-2025
+    timeout-minutes: 120
+    defaults: { run: { shell: pwsh } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 10.0.x }
+      - name: 取官方 age 工具（核对指纹）
+        run: |
+          Invoke-WebRequest https://github.com/FiloSottile/age/releases/download/v1.2.1/age-v1.2.1-windows-amd64.zip -OutFile age.zip
+          if ((Get-FileHash age.zip).Hash -ne '46DB0DB71F146061F7C8FFFA912CB806AEF1BC8450E27A3ABC1744F0591B89FB') { throw 'age 的指纹不对' }
+          Expand-Archive age.zip out/age
+          "$PWD\out\age\age" >> $env:GITHUB_PATH
+      - name: 规则测试
+        run: |
+          [Console]::OutputEncoding = [Text.Encoding]::UTF8
+          dotnet run --project tests/Vault.Tests -c Release
+      - name: 装官方 WinFsp（先核对签名）
+        if: always()
+        run: |
+          Invoke-WebRequest https://github.com/winfsp/winfsp/releases/download/v2.2/winfsp-2.2.26323.msi -OutFile winfsp.msi
+          $s = Get-AuthenticodeSignature winfsp.msi
+          if ($s.Status -ne 'Valid') { throw "签名不对：$($s.Status)" }
+          Write-Host $s.SignerCertificate.Subject
+          $p = Start-Process msiexec -ArgumentList '/i','winfsp.msi','/qn' -Wait -PassThru
+          if ($p.ExitCode -notin 0,3010) { throw "WinFsp 没装上：$($p.ExitCode)" }
+      - name: 编译
+        if: always()
+        run: |
+          bash scripts/publish.sh out/app
+          if ($LASTEXITCODE) { throw '编译没过' }
+          mkdir out/app/official-age; copy out/age/age/age.exe out/app/official-age/
+          dotnet publish src/Vault.KeyTool -c Release -r win-x64 -o out/kt -v q
+          if ($LASTEXITCODE) { throw '钥匙工具编译没过' }
+      - name: 装测试版
+        if: always()
+        run: |
+          [Console]::OutputEncoding = [Text.Encoding]::UTF8
+          $p = Start-Process out/app/Setup.exe -ArgumentList '/quiet','/test-machine' -Wait -PassThru
+          Get-Content "$env:TEMP/FolderVault-安装记录.txt" -Encoding utf8
+          if ($p.ExitCode) { throw '没装上' }
+      - name: 自动测试（含 1 GB 下载）
+        if: always()
+        timeout-minutes: 45
+        run: |
+          [Console]::OutputEncoding = [Text.Encoding]::UTF8
+          "" | & "$env:ProgramFiles/FolderVault/VaultVmTest.exe" --all
+          if ($LASTEXITCODE) { throw '有没过的' }
+      - name: 折磨测试（缩短成 15 分钟）
+        if: always()
+        timeout-minutes: 30
+        run: |
+          [Console]::OutputEncoding = [Text.Encoding]::UTF8
+          "" | & "$env:ProgramFiles/FolderVault/VaultVmTest.exe" --torture 0.25
+          if ($LASTEXITCODE) { throw '有没过的' }
+      - name: 事件日志
+        if: always()
+        run: |
+          [Console]::OutputEncoding = [Text.Encoding]::UTF8
+          Get-WinEvent -FilterHashtable @{LogName='Application'; StartTime=(Get-Date).AddHours(-2)} -MaxEvents 400 -ErrorAction SilentlyContinue | Where-Object { $_.Message -match 'FolderVault|VaultVmTest' } | Select-Object -First 25 | ForEach-Object { "--- $($_.TimeCreated) $($_.ProviderName)"; $_.Message.Substring(0, [Math]::Min(1500, $_.Message.Length)) }
+          Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Service Control Manager'; StartTime=(Get-Date).AddHours(-2)} -ErrorAction SilentlyContinue | Where-Object { $_.Message -match 'FolderVault|保险柜' } | Select-Object -First 15 | ForEach-Object { "--- $($_.TimeCreated) $($_.Message)" }
+      - name: 卸载
+        if: always()
+        run: |
+          [Console]::OutputEncoding = [Text.Encoding]::UTF8
+          $p = Start-Process "$env:ProgramFiles/FolderVault/Setup.exe" -ArgumentList '/quiet','/uninstall' -Wait -PassThru
+          Get-Content "$env:TEMP/FolderVault-安装记录.txt" -Encoding utf8 | Select-Object -Last 8
+          Start-Sleep 10
+          if ($p.ExitCode) { throw '没卸掉' }
+          if (Test-Path "$env:ProgramFiles/FolderVault") { throw '程序文件夹没清掉' }
+          if (Get-Service FolderVault -ErrorAction SilentlyContinue) { throw '服务还在' }
+          if (Test-Path V:\) { throw 'V 盘还在' }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: test-report, path: 'C:/Users/Public/Desktop/保险柜测试报告.txt' }

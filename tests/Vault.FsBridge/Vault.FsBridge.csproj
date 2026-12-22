@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- 测试专用：把真正的 V 盘接头（VaultFs）和真正的规则接到“假内核”上跑。不会给用户。 -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType><TargetFramework>net10.0-windows</TargetFramework><RuntimeIdentifier>win-x64</RuntimeIdentifier><SelfContained>true</SelfContained><AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../src/Vault.Service/VaultFs.cs" />
+    <ProjectReference Include="../../src/Vault.Core/Vault.Core.csproj" />
+    <PackageReference Include="winfsp.net" Version="[2.2.26323]" />
+  </ItemGroup>
+</Project>

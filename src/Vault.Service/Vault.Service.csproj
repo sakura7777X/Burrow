@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <AssemblyName>FolderVault.Service</AssemblyName>
+    <RootNamespace>Vault.Service</RootNamespace>
+    <!-- 不能打成单个文件：winfsp-msil.dll 要靠自己的文件位置核对版本，单文件里位置是空的，会直接启动失败 -->
+    <PublishSingleFile>false</PublishSingleFile>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Vault.Win/Vault.Win.csproj" />
+    <PackageReference Include="winfsp.net" Version="[2.2.26323]" />
+    <PackageReference Include="System.ServiceProcess.ServiceController" Version="10.0.*" />
+  </ItemGroup>
+</Project>

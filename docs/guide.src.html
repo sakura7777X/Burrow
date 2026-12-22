@@ -1,0 +1,83 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>文件夹保险柜：安装和测试说明</title>
+<style>
+:root{--ink:#1d2433;--soft:#5b6578;--line:#dfe3ea;--blue:#1d5fbf;--red:#b3261e;--paper:#fff;--ground:#f4f6f9;--pale:#eaf1fc;--redpale:#fdeceb}
+@media(prefers-color-scheme:dark){:root{--ink:#e8ebf1;--soft:#a9b2c3;--line:#38404f;--blue:#8ab4f8;--red:#ff9a92;--paper:#1c212b;--ground:#141820;--pale:#22304a;--redpale:#3f2322}}
+*{box-sizing:border-box}body{margin:0;background:var(--ground);color:var(--ink);font:18px/1.8 "Microsoft YaHei","PingFang SC","Noto Sans CJK SC",sans-serif}
+main{max-width:780px;margin:0 auto;padding:36px 20px 90px}h1{font-size:32px;line-height:1.35;margin:0 0 6px}h2{font-size:25px;margin:54px 0 10px;line-height:1.4}h3{font-size:20px;margin:28px 0 6px}
+p{margin:10px 0}ol,ul{padding-left:1.5em;margin:10px 0}li{margin:7px 0}b.k{background:var(--pale);padding:1px 7px;border-radius:5px;font-weight:600;white-space:nowrap}
+.stop{background:var(--redpale);border-radius:10px;padding:16px 20px;margin:20px 0}.stop b{color:var(--red)}.box{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:14px 20px;margin:18px 0}
+img{max-width:100%;border:1px solid var(--line);border-radius:8px;margin:12px 0 2px;display:block}figcaption,.soft{color:var(--soft);font-size:16px}figure{margin:16px 0}table{border-collapse:collapse;width:100%;margin:14px 0;font-size:17px}td,th{border-bottom:1px solid var(--line);text-align:left;padding:9px 10px 9px 0;vertical-align:top}th{color:var(--soft);font-weight:600}a{color:var(--blue)}nav a{display:block;padding:3px 0}code{font-family:Consolas,monospace;font-size:.95em}
+</style><main>
+<h1>文件夹保险柜</h1><p class="soft">安装和测试说明 · 第 1.0.0 版</p>
+<p>它在电脑里做出一个 V 盘，像一个只收不给的投信口。火狐和谷歌能往里放文件，别的程序打不开。放进去的文件过一分钟自动上锁，只有你手里那把 64 位的钥匙能打开。</p>
+<div class="stop"><b>先别放真文件。</b><br>这一版还没有在真正的 Windows 上跑过。请先在“虚拟机”里试，全部通过以后再装到真电脑，先放一周不重要的文件，没出问题再放真的。</div>
+<div class="stop"><b>钥匙丢了，文件就永远打不开。</b><br>电脑里不留底，没有“忘记密码”，做它的人也救不回来。这一版也没有备份功能，金库里的文件被删掉或硬盘坏了，同样找不回来。</div>
+<nav class="box"><b>目录</b><a href="#vm">一、在虚拟机里先试</a><a href="#real">二、装到真电脑</a><a href="#key">三、配钥匙</a><a href="#use">四、平时怎么用</a><a href="#tg">五、接上 Telegram（可以不做）</a><a href="#out">六、把文件都取出来，再卸载</a><a href="#help">七、出了问题怎么办</a><a href="#limit">八、它挡不住什么</a></nav>
+
+<h2 id="vm">一、在虚拟机里先试</h2>
+<p>虚拟机就是“电脑里的电脑”。在里面怎么折腾，都伤不到外面的真电脑。如果你不会弄，可以让 agent 在你的电脑上帮你建。</p>
+<h3>准备</h3>
+<ol><li>建一台 Windows 11 的虚拟机，硬盘给 80 GB 以上。Windows 专业版自带的 Hyper-V 就能建。</li>
+<li>在虚拟机里打开“Windows 安全中心”，进“应用和浏览器控制”，看“智能应用控制”。如果开着，在虚拟机里把它关掉，不然它会拦住所有没买签名的小程序。</li>
+<li>从官网装好火狐和谷歌浏览器。</li>
+<li>打开 WinFsp 的官方发布页 <a href="https://github.com/winfsp/winfsp/releases">github.com/winfsp/winfsp/releases</a>，下载 <code>winfsp-2.2.26323.msi</code>，或者版本号更大的正式版。双击，一路点 <b class="k">Next</b> 装完。它是做出 V 盘用的驱动。</li>
+<li>把“文件夹保险柜.zip”放进虚拟机，点右键选 <b class="k">全部解压缩</b>。</li></ol>
+<h3>开始测</h3>
+<p>打开“虚拟机测试”文件夹，按号码一个一个双击。Windows 弹出“已保护你的电脑”时，点 <b class="k">更多信息</b>，再点 <b class="k">仍要运行</b>。</p>
+<table><tr><th>双击哪个</th><th>它做什么</th><th>要多久</th></tr>
+<tr><td>1-安装测试版</td><td>装上测试专用的保险柜。在真电脑上它会拒绝安装。</td><td>几分钟</td></tr>
+<tr><td>2-自动测试</td><td>让各种程序去偷、去改、去删，也用真的火狐和谷歌下载、上传。</td><td>大约半小时</td></tr>
+<tr><td>3-暂停续传</td><td>下载到一半关掉浏览器，再接着下。要你点几下。</td><td>十来分钟</td></tr>
+<tr><td>4-连续重启20次</td><td>电脑自己反复重启，看 V 盘每次回不回来。</td><td>大约一小时</td></tr>
+<tr><td>5-折磨测试48小时</td><td>两天两夜不停存取，还会反复把管家强行关掉。</td><td>两天</td></tr></table>
+<p>结果写在桌面的“保险柜测试报告.txt”里，每一条是“通过”或“没过”。报告最后还有几样要你亲手试的，照着做就行。</p>
+<div class="box"><b>怎么算过关：</b>五样都做完，没有一条“没过”，也没有一次蓝屏。只要有一条“没过”，就先别装真电脑，把报告发给 agent 去修。</div>
+<p>测试里的密钥是现场随便生成的，和你以后用的没有关系。别在虚拟机里用你真正的密钥。</p>
+
+<h2 id="real">二、装到真电脑</h2>
+<p>上面全部通过了，再做这一步。</p>
+<ol><li>和虚拟机里一样，先装 WinFsp。</li><li>把压缩包解压出来，双击 <b class="k">安装</b>。问你要不要允许改动电脑时，点“是”。</li><li>选一个剩余空间大的盘放锁好的文件，点 <b class="k">安装</b>。</li><li>装好后点 <b class="k">打开小窗口</b>。以后双击桌面的“文件夹保险柜”就行。</li></ol>
+<p>如果真电脑的“智能应用控制”开着，它也会拦住这个程序。关掉它会让电脑少一层保护，而且有的版本关了就开不回来，所以遇到时先停下来商量，别急着关。</p>
+<p>第一周只放不重要的文件，每天取出一两个，看看是不是好的。</p>
+
+<h2 id="key">三、配钥匙</h2>
+<ol><li>准备好纸和笔，点 <b class="k">纸笔准备好了，开始</b>。</li><li>屏幕会变暗，出现 64 位密钥。别的窗口暂时看不到，这样别的程序就不容易偷看。</li><li>抄两份，分开放。再存一份在手机的密码管理器里。不要存在这台电脑上，也别拍照发给别人。</li><li>看着纸重新输一遍。输对了，保险柜用它打开一个测试文件，成功以后才正式启用。</li></ol>
+<figure><img src="data:image/png;base64,@NEW@" alt="显示新密钥的窗口"><figcaption>配钥匙的样子。图里的密钥是例子，故意弄花了。</figcaption></figure>
+<p>以后复制密钥来粘贴也行，10 秒后它会自动把剪贴板清空。如果你开着 Windows 的“剪贴板历史记录”（在“设置 → 系统 → 剪贴板”），请关掉，不然密钥会留在记录里。</p>
+
+<h2 id="use">四、平时怎么用</h2>
+<figure><img src="data:image/png;base64,@MAIN@" alt="小窗口的文件列表"><figcaption>小窗口。双击图标打开就好，别用“以管理员身份运行”，不然拖文件会没反应。</figcaption></figure>
+<h3>让浏览器直接下载进 V 盘</h3>
+<ul><li><b>火狐：</b>右上角菜单 → 设置 → 常规 → “下载”，把保存位置改成 V 盘。</li><li><b>谷歌：</b>右上角菜单 → 设置 → 下载内容 → 位置，点“更改”，选 V 盘。</li></ul>
+<p>下载完一分钟后自动上锁。上锁以前，下载它的那个浏览器还能打开它；上锁以后，浏览器也打不开。</p>
+<h3>存入电脑里已有的文件</h3><p>把文件拖进小窗口，或者点 <b class="k">存入文件</b>，不用密钥。原来那份不会自动删，确认存好以后你自己删。</p>
+<h3>取出来用</h3><p>选中文件，点 <b class="k">取出</b>，选个地方，输密钥。取出来的是一份普通文件，谁都能打开，用完记得删。</p>
+<h3>用浏览器上传锁着的文件</h3><p>选中文件，点 <b class="k">给浏览器上传</b>，选火狐或谷歌，输密钥。接下来 10 分钟，那个浏览器能读这一个文件，到时间自动收回。</p>
+<h3>改名和删除</h3><p>都要密钥。删掉的先在“回收站”放 30 天，期间可以放回去。</p>
+
+<h2 id="tg">五、接上 Telegram（可以不做）</h2>
+<p>接上以后，保险柜的日志会另发一份到你的 Telegram。就算有人改了电脑里的日志，你手机上还有一份。不接也完全能用，它也不会联网。</p>
+<ol><li>在 Telegram 里找到 <code>@BotFather</code>（名字旁边有蓝色对勾），发 <code>/newbot</code>，照它说的起个名字。请给保险柜单独建一个新机器人，别用你已有的。</li>
+<li>它会给你一串“令牌”，像 <code>123456789:ABC……</code>。这串东西等于机器人的钥匙，别给别人看，也别发给 agent。</li>
+<li>打开小窗口的“设置”，点 <b class="k">接上 Telegram……</b>，输密钥，把令牌粘贴进去，点 <b class="k">下一步</b>。</li>
+<li>窗口里会出现 6 位数字。在 Telegram 里打开你的新机器人，把这 6 位数字发给它。窗口显示接上了就好。</li></ol>
+<p>发出去的内容里有文件名和程序名。不想让文件名出去，就在“设置”里勾上“发到 Telegram 时隐藏文件名”，再点保存。断网时消息会排队，连上以后补发。</p>
+
+<h2 id="out">六、把文件都取出来，再卸载</h2>
+<ol><li>打开小窗口，在“文件”里按 <b class="k">Ctrl + A</b> 全选，点 <b class="k">取出</b>，选一个空间够的地方，输密钥。</li><li>打开几个看看，确认都是好的。</li><li>把浏览器的下载位置改回原来的文件夹。</li><li>到 Windows 的“设置 → 应用 → 已安装的应用”，找到“文件夹保险柜”，点卸载。</li><li>不想要 WinFsp，也在那里卸。如果有别的软件在用它，就留着。</li></ol>
+<p>如果柜子里还有文件就卸载了，它们不会被删，仍然锁在金库里。重新安装，或者用压缩包里的“钥匙工具”，都能取出来。</p>
+
+<h2 id="help">七、出了问题怎么办</h2>
+<table><tr><th>情况</th><th>怎么办</th></tr>
+<tr><td>V 盘不见了</td><td>先等一分钟，它会自己回来。还不行就重启电脑。V 盘不见的时候，文件都锁着，不会丢。</td></tr>
+<tr><td>屏幕停在输密钥那里</td><td>等 3 分钟会自动回去。急的话按 <b class="k">Ctrl + Alt + Del</b>，注销再登录。</td></tr>
+<tr><td>保险柜彻底打不开了</td><td>用“钥匙工具”：点右键选“以管理员身份运行”，选 1，输密钥，它不靠保险柜也能把文件取出来。所以请把压缩包留一份。</td></tr>
+<tr><td>说“投信口被换过”</td><td>如果不是你自己重装的，先别往里放东西，去查电脑有没有中毒。</td></tr>
+<tr><td>说密钥不对</td><td>照着纸一位一位核对，最常看错的是 b 和 6、1 和 7。</td></tr>
+<tr><td>下载的文件一直不上锁</td><td>还在下载、名字以 .tmp 结尾、或者是空的，都会先等着。最多等 24 小时，也可以选中它点 <b class="k">马上上锁</b>。</td></tr></table>
+
+<h2 id="limit">八、它挡不住什么</h2>
+<p>如果有坏软件已经拿到了电脑的管理员权限，它仍然可能：</p>
+<ul><li>偷看你输密钥。</li><li>趁你授权的那 10 分钟，或者刚下载还没上锁的时候，读那个文件。</li><li>看到文件名和大小，把金库里的文件删掉。</li><li>把保险柜换成假的，骗你输密钥。</li></ul>
+<p>所以杀毒和系统更新照常要做，WinFsp 有新版也要跟着更新。</p>
+</main></html>
