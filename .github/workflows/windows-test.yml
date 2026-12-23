@@ -83,4 +83,8 @@ jobs:
           if (Test-Path V:\) { throw 'V 盘还在' }
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
-        with: { name: "test-report-${{ strategy.job-index }}", path: 'C:/Users/Public/Desktop/保险柜测试报告.txt' }
+        with:
+          name: test-report-${{ strategy.job-index }}
+          path: |
+            C:/Users/Public/Desktop/保险柜测试报告.txt
+            C:/Users/Public/Desktop/*.png

@@ -204,17 +204,20 @@ internal static class Checks
         r.Check(got, "小文件下载好了", r.Row(same)?.State);
         if (!got)
         {
-            r.Say("  现在 V 盘里有：" + string.Join("、", r.Rows().Select(x => $"{x.Name}（{x.State}，{x.Size}）"))); r.Say("  管家的日志：\r\n    " + r.LogText(25).Replace("\n", "\r\n    "));
+            r.Scene("第一个-" + t);
             throw new InvalidOperationException("第一个文件就没下载成，后面不用试了");
         }
         b.Download(s.Link(same, 2_000_000, seed + 1));
-        r.Check(Rig.Wait(60, () => r.Rows().Count(x => x.Name.StartsWith(same1)) >= 2), "再下一个同名的，自动换了名字", string.Join("、", r.Rows().Where(x => x.Name.StartsWith(same1)).Select(x => x.Name)));
+        bool two = Rig.Wait(60, () => r.Rows().Count(x => x.Name.StartsWith(same1)) >= 2); if (!two) r.Scene("同名-" + t);
+        r.Check(two, "再下一个同名的，自动换了名字", string.Join("、", r.Rows().Where(x => x.Name.StartsWith(same1)).Select(x => x.Name)));
         // 上锁以前，同一个浏览器读得到
         if (r.Row(same)?.State != "sealed") r.Check(b.Upload($"{r.Drive}\\{same}", $"a{seed}") == "ok" && s.Uploads.GetValueOrDefault($"a{seed}") == Site.Sha(seed, 3_000_000), "刚下载、还没上锁时，浏览器自己能读（方便马上用）");
         if (big)
         {
             var g = $"大文件{t}{seed}.bin"; const long G = 1L << 30; var w = Stopwatch.StartNew();
-            b.Download(s.Link(g, G, seed + 2)); r.Check(Rig.Wait(900, () => r.Row(g)?.Size == G), "1 GB 下载好了", $"{w.Elapsed.TotalSeconds:0} 秒");
+            b.Download(s.Link(g, G, seed + 2)); Rig.Wait(60, () => r.Rows().Any(x => x.Size > 0 && x.State != "trashed" && !x.Name.StartsWith(same1) && x.Name != Bait)); // 先看有没有动静
+            bool all = r.Rows().Any(x => x.State != "trashed" && !x.Name.StartsWith(same1) && x.Name != Bait) && Rig.Wait(600, () => r.Row(g)?.Size == G); if (!all) r.Scene("大文件-" + t);
+            r.Check(all, "1 GB 下载好了", $"{w.Elapsed.TotalSeconds:0} 秒"); if (!all) throw new InvalidOperationException("大文件没下来");
             r.Check(r.WaitSealed(g, 600), "1 GB 上好锁了"); r.Check(r.FetchSha(r.Row(g)!.Id) == Site.Sha(seed + 2, G), "1 GB 取出来一个字节都没错"); r.Trash(r.Row(g)!.Id);
         }
         r.Check(Rig.Wait(180, () => r.Rows().Where(x => x.Name.StartsWith(same1)).All(x => x.State == "sealed")), "关掉满规定时间后都上锁了");

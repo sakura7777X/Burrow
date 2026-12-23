@@ -121,8 +121,15 @@ internal sealed class Browser : IDisposable
         finally { _one.Release(); }
     }
 
-    /// <summary>点一个下载链接。</summary>
-    public void Download(string url) => Eval($"(()=>{{const a=document.createElement('a');a.href={JsonValue.Create(url)!.ToJsonString()};document.body.append(a);a.click();a.remove();return 'ok'}})()");
+    /// <summary>点一个下载链接。谷歌要“真的用鼠标点”，不然它会当成网页自己乱下，第二个起就拦住问人。</summary>
+    public void Download(string url)
+    {
+        var u = JsonValue.Create(url)!.ToJsonString();
+        if (Fox) { Eval($"(()=>{{const a=document.createElement('a');a.href={u};document.body.append(a);a.click();a.remove();return 'ok'}})()"); return; }
+        Eval($"(()=>{{let a=document.getElementById('dl');if(!a){{a=document.createElement('a');a.id='dl';a.textContent='下载';a.style.cssText='position:fixed;left:0;top:0;width:200px;height:200px;background:#cde;z-index:9';document.body.append(a)}}a.href={u};return 'ok'}})()");
+        foreach (var t in new[] { "mouseMoved", "mousePressed", "mouseReleased" })
+            Send("Input.dispatchMouseEvent", new() { ["type"] = t, ["x"] = 80, ["y"] = 80, ["button"] = t == "mouseMoved" ? "none" : "left", ["clickCount"] = t == "mouseMoved" ? 0 : 1 }, true).GetAwaiter().GetResult();
+    }
 
     private string Eval(string js)
     {

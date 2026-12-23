@@ -70,6 +70,14 @@ internal sealed class Rig
     public bool WaitSealed(string name, double seconds) => Wait(seconds, () => Row(name)?.State == "sealed");
     public string LogText(int max = 300) { using var c = Open(); return string.Join("\n", c.Call("log", new() { ["max"] = max })["lines"]!.AsArray().Select(l => l!["text"]!.GetValue<string>())); }
 
+    /// <summary>没过时留下现场：V 盘里有什么、日志最近几条、屏幕的样子。</summary>
+    public void Scene(string name)
+    {
+        try { Say("    V 盘里有：" + string.Join("、", Rows().Where(x => x.State != "trashed").Select(x => $"{x.Name}（{x.State}，{x.Size}）"))); Say("    最近的日志：\r\n      " + LogText(20).Replace("\n", "\r\n      ")); } catch (Exception e) { Say("    现场没记全：" + e.Message); }
+        var png = Path.Combine(Path.GetDirectoryName(ReportFile)!, $"现场-{name}.png");
+        Run("powershell.exe", $"-NoProfile -Command \"Add-Type -A System.Windows.Forms,System.Drawing; $b=[Windows.Forms.SystemInformation]::VirtualScreen; $i=New-Object Drawing.Bitmap $b.Width,$b.Height; [Drawing.Graphics]::FromImage($i).CopyFromScreen($b.Location,[Drawing.Point]::Empty,$b.Size); $i.Save('{png}')\"", 30);
+    }
+
     // ── 别的程序 ──
     public static (int Code, string Out) Run(string exe, string args, int seconds = 60)
     {
