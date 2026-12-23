@@ -37,7 +37,7 @@ internal static class Program
             switch (a.FirstOrDefault())
             {
                 case null: case "--all": case "--quick": All(r, a.FirstOrDefault() != "--quick"); break;
-                case "--only": All(r, false, a[1].Split(',').Select(int.Parse).ToArray()); break;
+                case "--only": All(r, a.Contains("--big"), a[1].Split(',').Select(int.Parse).ToArray()); break;
                 case "--resume": Resume.Go(r); break;
                 case "--torture": Torture.Go(r, a.Length > 1 ? double.Parse(a[1], System.Globalization.CultureInfo.InvariantCulture) : 48); break;
                 case "--reboots": Reboots.Begin(r, a.Length > 1 ? int.Parse(a[1]) : 20); break;

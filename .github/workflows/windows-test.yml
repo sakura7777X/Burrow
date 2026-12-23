@@ -8,8 +8,17 @@ permissions: { contents: read }
 concurrency: { group: windows-test, cancel-in-progress: true }
 jobs:
   test:
+    name: ${{ matrix.name }}
     runs-on: windows-2025
-    timeout-minutes: 120
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: 拦外人, what: '--only 1,2,3,4,5,6,7,9', minutes: 15 }
+          - { name: 强行结束, what: '--only 2,10', minutes: 8 }
+          - { name: 浏览器, what: '--only 2,8 --big', minutes: 35 }
+          - { name: 折磨, what: '--torture 0.25', minutes: 25 }
     defaults: { run: { shell: pwsh } }
     steps:
       - uses: actions/checkout@v4
@@ -26,7 +35,7 @@ jobs:
           [Console]::OutputEncoding = [Text.Encoding]::UTF8
           dotnet run --project tests/Vault.Tests -c Release
       - name: 装官方 WinFsp（先核对签名）
-        if: always()
+        if: ${{ !cancelled() }}
         run: |
           Invoke-WebRequest https://github.com/winfsp/winfsp/releases/download/v2.2/winfsp-2.2.26323.msi -OutFile winfsp.msi
           $s = Get-AuthenticodeSignature winfsp.msi
@@ -35,7 +44,7 @@ jobs:
           $p = Start-Process msiexec -ArgumentList '/i','winfsp.msi','/qn' -Wait -PassThru
           if ($p.ExitCode -notin 0,3010) { throw "WinFsp 没装上：$($p.ExitCode)" }
       - name: 编译
-        if: always()
+        if: ${{ !cancelled() }}
         run: |
           bash scripts/publish.sh out/app
           if ($LASTEXITCODE) { throw '编译没过' }
@@ -43,34 +52,25 @@ jobs:
           dotnet publish src/Vault.KeyTool -c Release -r win-x64 -o out/kt -v q
           if ($LASTEXITCODE) { throw '钥匙工具编译没过' }
       - name: 装测试版
-        if: always()
+        if: ${{ !cancelled() }}
         run: |
           [Console]::OutputEncoding = [Text.Encoding]::UTF8
           $p = Start-Process out/app/Setup.exe -ArgumentList '/quiet','/test-machine' -Wait -PassThru
           Get-Content "$env:TEMP/FolderVault-安装记录.txt" -Encoding utf8
           if ($p.ExitCode) { throw '没装上' }
-      - name: 自动测试（含 1 GB 下载）
-        if: always()
-        timeout-minutes: 45
-        run: |
-          [Console]::OutputEncoding = [Text.Encoding]::UTF8
-          "" | & "$env:ProgramFiles/FolderVault/VaultVmTest.exe" --all
-          if ($LASTEXITCODE) { throw '有没过的' }
-      - name: 折磨测试（缩短成 15 分钟）
-        if: always()
-        timeout-minutes: 30
-        run: |
-          [Console]::OutputEncoding = [Text.Encoding]::UTF8
-          "" | & "$env:ProgramFiles/FolderVault/VaultVmTest.exe" --torture 0.25
-          if ($LASTEXITCODE) { throw '有没过的' }
+      - name: 测试
+        if: ${{ !cancelled() }}
+        run: ./scripts/ci-run.ps1 -What '${{ matrix.what }}' -Minutes ${{ matrix.minutes }}
       - name: 事件日志
-        if: always()
+        timeout-minutes: 3
+        if: ${{ !cancelled() }}
         run: |
           [Console]::OutputEncoding = [Text.Encoding]::UTF8
           Get-WinEvent -FilterHashtable @{LogName='Application'; StartTime=(Get-Date).AddHours(-2)} -MaxEvents 400 -ErrorAction SilentlyContinue | Where-Object { $_.Message -match 'FolderVault|VaultVmTest' } | Select-Object -First 25 | ForEach-Object { "--- $($_.TimeCreated) $($_.ProviderName)"; $_.Message.Substring(0, [Math]::Min(1500, $_.Message.Length)) }
           Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Service Control Manager'; StartTime=(Get-Date).AddHours(-2)} -ErrorAction SilentlyContinue | Where-Object { $_.Message -match 'FolderVault|保险柜' } | Select-Object -First 15 | ForEach-Object { "--- $($_.TimeCreated) $($_.Message)" }
       - name: 卸载
-        if: always()
+        timeout-minutes: 6
+        if: ${{ !cancelled() }}
         run: |
           [Console]::OutputEncoding = [Text.Encoding]::UTF8
           $p = Start-Process "$env:ProgramFiles/FolderVault/Setup.exe" -ArgumentList '/quiet','/uninstall' -Wait -PassThru
@@ -81,5 +81,5 @@ jobs:
           if (Get-Service FolderVault -ErrorAction SilentlyContinue) { throw '服务还在' }
           if (Test-Path V:\) { throw 'V 盘还在' }
       - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: test-report, path: 'C:/Users/Public/Desktop/保险柜测试报告.txt' }
+        if: ${{ !cancelled() }}
+        with: { name: "test-report-${{ strategy.job-index }}", path: 'C:/Users/Public/Desktop/保险柜测试报告.txt' }
