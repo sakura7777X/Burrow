@@ -8,13 +8,14 @@ p{margin:10px 0}ol,ul{padding-left:1.5em;margin:10px 0}li{margin:7px 0}b.k{backg
 .stop{background:var(--redpale);border-radius:10px;padding:16px 20px;margin:20px 0}.stop b{color:var(--red)}.box{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:14px 20px;margin:18px 0}
 img{max-width:100%;border:1px solid var(--line);border-radius:8px;margin:12px 0 2px;display:block}figcaption,.soft{color:var(--soft);font-size:16px}figure{margin:16px 0}table{border-collapse:collapse;width:100%;margin:14px 0;font-size:17px}td,th{border-bottom:1px solid var(--line);text-align:left;padding:9px 10px 9px 0;vertical-align:top}th{color:var(--soft);font-weight:600}a{color:var(--blue)}nav a{display:block;padding:3px 0}code{font-family:Consolas,monospace;font-size:.95em}
 </style><main>
-<h1>文件夹保险柜</h1><p class="soft">安装和测试说明 · 第 1.0.0 版</p>
+<h1>文件夹保险柜</h1><p class="soft">安装和测试说明 · 第 1.0.1 版</p>
 <p>它在电脑里做出一个 V 盘，像一个只收不给的投信口。火狐和谷歌能往里放文件，别的程序打不开。放进去的文件过一分钟自动上锁，只有你手里那把 64 位的钥匙能打开。</p>
-<div class="stop"><b>先别放真文件。</b><br>这一版还没有在真正的 Windows 上跑过。请先在“虚拟机”里试，全部通过以后再装到真电脑，先放一周不重要的文件，没出问题再放真的。</div>
+<div class="stop"><b>先别放真文件。</b><br>主要功能已经在云端的 Windows 上真的跑过，都通过了。但还没有连续跑过 48 小时，也没有在 Windows 11 真电脑上用过。装到真电脑后，先放一周不重要的文件，没出问题再放真的。</div>
 <div class="stop"><b>钥匙丢了，文件就永远打不开。</b><br>电脑里不留底，没有“忘记密码”，做它的人也救不回来。这一版也没有备份功能，金库里的文件被删掉或硬盘坏了，同样找不回来。</div>
-<nav class="box"><b>目录</b><a href="#vm">一、在虚拟机里先试</a><a href="#real">二、装到真电脑</a><a href="#key">三、配钥匙</a><a href="#use">四、平时怎么用</a><a href="#tg">五、接上 Telegram（可以不做）</a><a href="#out">六、把文件都取出来，再卸载</a><a href="#help">七、出了问题怎么办</a><a href="#limit">八、它挡不住什么</a></nav>
+<nav class="box"><b>目录</b><a href="#vm">一、在虚拟机里先试（有地方再做）</a><a href="#real">二、装到真电脑</a><a href="#key">三、配钥匙</a><a href="#use">四、平时怎么用</a><a href="#tg">五、接上 Telegram（可以不做）</a><a href="#out">六、把文件都取出来，再卸载</a><a href="#help">七、出了问题怎么办</a><a href="#limit">八、它挡不住什么</a></nav>
 
-<h2 id="vm">一、在虚拟机里先试</h2>
+<h2 id="vm">一、在虚拟机里先试（有地方再做）</h2>
+<p>这一步要空出约 80 GB。1 和 2 在云端已经测过，在虚拟机里主要是补上 3、4、5。没地方可以跳过，但那几样就等于没测过，装到真电脑后更要只放不重要的文件。</p>
 <p>虚拟机就是“电脑里的电脑”。在里面怎么折腾，都伤不到外面的真电脑。如果你不会弄，可以让 agent 在你的电脑上帮你建。</p>
 <h3>准备</h3>
 <ol><li>建一台 Windows 11 的虚拟机，硬盘给 80 GB 以上。Windows 专业版自带的 Hyper-V 就能建。</li>
@@ -35,7 +36,7 @@ img{max-width:100%;border:1px solid var(--line);border-radius:8px;margin:12px 0 
 <p>测试里的密钥是现场随便生成的，和你以后用的没有关系。别在虚拟机里用你真正的密钥。</p>
 
 <h2 id="real">二、装到真电脑</h2>
-<p>上面全部通过了，再做这一步。</p>
+<p>做过虚拟机测试的，要全部通过了再做这一步。</p>
 <ol><li>和虚拟机里一样，先装 WinFsp。</li><li>把压缩包解压出来，双击 <b class="k">安装</b>。问你要不要允许改动电脑时，点“是”。</li><li>选一个剩余空间大的盘放锁好的文件，点 <b class="k">安装</b>。</li><li>装好后点 <b class="k">打开小窗口</b>。以后双击桌面的“文件夹保险柜”就行。</li></ol>
 <p>如果真电脑的“智能应用控制”开着，它也会拦住这个程序。关掉它会让电脑少一层保护，而且有的版本关了就开不回来，所以遇到时先停下来商量，别急着关。</p>
 <p>第一周只放不重要的文件，每天取出一两个，看看是不是好的。</p>

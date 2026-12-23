@@ -62,6 +62,11 @@ jobs:
       - name: 测试
         if: ${{ !cancelled() }}
         run: ./scripts/ci-run.ps1 -What '${{ matrix.what }}' -Minutes ${{ matrix.minutes }}
+      - name: 小窗口能打开、能连上管家
+        if: ${{ !cancelled() && matrix.name == '强行结束' }}
+        timeout-minutes: 3
+        shell: powershell
+        run: ./scripts/ci-window.ps1
       - name: 事件日志
         timeout-minutes: 3
         if: ${{ !cancelled() }}
