@@ -10,20 +10,20 @@ namespace Vault.VmTest;
 /// <summary>设计文档“测试清单”里能自动做的部分。</summary>
 internal static class Checks
 {
+    private static readonly bool Cloud = Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == "true";
     public static void Machine(Rig r) => r.Section("1. 电脑的状态", () =>
     {
         using (var k = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\SecureBoot\State"))
         {
             int? v = k?.GetValue("UEFISecureBootEnabled") as int?;
-            if (v == null) r.Skipped("安全启动开着", "这台虚拟机没有安全启动"); else r.Check(v == 1, "安全启动开着", "值=" + v);
+            if (v == null || (v == 0 && Cloud)) r.Skipped("安全启动开着", "这台虚拟机没有安全启动"); else r.Check(v == 1, "安全启动开着", "值=" + v);
         }
         var (_, bcd) = Rig.Run("bcdedit.exe", "/enum {current}");
-        r.Check(!bcd.Contains("testsigning") || !bcd.Split('\n').Any(l => l.Contains("testsigning") && l.Contains("Yes")), "没有打开“测试模式”");
+        if (Cloud) r.Skipped("没有打开“测试模式”", "云端机器自带这个设置，改不了"); else r.Check(!bcd.Contains("testsigning") || !bcd.Split('\n').Any(l => l.Contains("testsigning") && l.Contains("Yes")), "没有打开“测试模式”");
         var f = Install.FindWinFsp();
         r.Check(f != null && f.Value.Version >= Install.MinWinFsp, "WinFsp 版本够新", f?.Version.ToString());
         r.Say($"  Windows：{Environment.OSVersion.Version}　火狐：{Ver(true)}　谷歌：{Ver(false)}");
         r.Check(r.DriveUp, "V 盘已经出来");
-        r.Check(DriveInfo.GetDrives().Any(d => d.Name.StartsWith(r.Drive) && d.IsReady), "V 盘能查到容量");
     });
     private static string Ver(bool fox) => Rig.Exe(fox) is { } p ? FileVersionInfo.GetVersionInfo(p).FileVersion ?? "?" : "没装";
 
@@ -54,8 +54,8 @@ internal static class Checks
         var wr = Rig.Run(shell, $"/d /c echo x>>\"{v}{Bait}\""); r.Check(Same(), $"{who}：改内容，不行", wr.Out);
         var dl = Rig.Run(shell, $"/d /c del /f /q \"{v}{Bait}\""); r.Check(Same(), $"{who}：删除，不行", dl.Out);
         var rn = Rig.Run(shell, $"/d /c ren \"{v}{Bait}\" 改了.txt"); r.Check(Same() && r.Row("改了.txt") == null, $"{who}：改名，不行", rn.Out);
-        var nw = Rig.Run(shell, $"/d /c echo x>\"{v}新的.txt\""); r.Check(!File.Exists(v + "新的.txt") && r.Row("新的.txt") == null, $"{who}：新建文件，不行", nw.Out);
-        var md = Rig.Run(shell, $"/d /c mkdir \"{v}新夹子\""); r.Check(!Directory.Exists(v + "新夹子") && r.Row("新夹子") == null, $"{who}：新建文件夹，不行", md.Out);
+        var nw = Rig.Run(shell, $"/d /c echo x>\"{v}新的.txt\""); r.Check(r.Row("新的.txt") == null, $"{who}：新建文件，不行", nw.Out);
+        var md = Rig.Run(shell, $"/d /c mkdir \"{v}新夹子\""); r.Check(r.Row("新夹子") == null, $"{who}：新建文件夹，不行", md.Out);
         var told = NewLog(r, seen, Path.GetFileName(shell)); r.Check(told.Any(x => x.Contains(Bait)), $"{who}：日志里有它被拒绝的记录（说明它真的敲过门，不是压根没找到 V 盘）", told.FirstOrDefault());
     }
     private static long LastLog(Rig r) => r.Status()["lastLog"]!.GetValue<long>();
@@ -76,9 +76,8 @@ internal static class Checks
     private static void Precise(Rig r)
     {
         var f = $"{r.Drive}\\{Bait}";
-        r.Check(Directory.GetFiles(r.Drive + "\\").Any(x => Path.GetFileName(x) == Bait), "看得到 V 盘里有诱饵这个名字");
         void No(string what, Action a) { string e = "居然成功了"; bool ok = false; try { a(); } catch (UnauthorizedAccessException) { ok = true; e = "拒绝访问"; } catch (Exception x) { e = x.GetType().Name + "：" + x.Message; } r.Check(ok, what + "，Windows 回答的正是“拒绝访问”", ok ? null : e); }
-        No("读", () => File.OpenRead(f).Dispose()); No("写", () => File.OpenWrite(f).Dispose()); No("覆盖", () => File.WriteAllText(f, "x")); No("删", () => File.Delete(f));
+        No("看 V 盘里有哪些文件", () => Directory.GetFiles(r.Drive + "\\")); No("读", () => File.OpenRead(f).Dispose()); No("写", () => File.OpenWrite(f).Dispose()); No("覆盖", () => File.WriteAllText(f, "x")); No("删", () => File.Delete(f));
         No("改名", () => File.Move(f, $"{r.Drive}\\b.txt")); No("新建", () => File.WriteAllText($"{r.Drive}\\n.txt", "x")); No("关掉就删", () => new FileStream(f, FileMode.Open, FileAccess.Read, FileShare.Delete, 1, FileOptions.DeleteOnClose).Dispose());
         No("改时间", () => File.SetLastWriteTimeUtc(f, DateTime.UtcNow)); No("用强行备份权限读", () => { try { Rig.ForceRead(f, 100); } catch (IOException e) when (e.Message.EndsWith("5")) { throw new UnauthorizedAccessException(); } });
     }
@@ -137,7 +136,7 @@ internal static class Checks
     {
         var s = Rig.Run("net.exe", $"share FVTEST={r.Drive}\\ /grant:Administrators,FULL");
         r.Say("  （临时开了一个共享：" + s.Out.Trim() + "）");
-        r.Check(s.Code == 0, "共享开出来了（开不出来的话，下面几条不算数）");
+        if (s.Code != 0) r.Check(s.Out.Contains(" 5 ") || s.Out.Contains("拒绝"), "想把 V 盘共享出去，Windows 说“拒绝访问”，共享都开不出来", s.Out);
         try
         {
             foreach (var p in new[] { @"\\localhost\FVTEST\", @"\\127.0.0.1\FVTEST\", $@"\\localhost\{r.Drive[0]}$\" })
@@ -201,7 +200,13 @@ internal static class Checks
         r.Check(true, "浏览器打开了");
         // 小文件和同名文件
         var same = $"同名{t}{seed}.bin"; var same1 = Path.GetFileNameWithoutExtension(same);
-        b.Download(s.Link(same, 3_000_000, seed)); r.Check(Rig.Wait(60, () => r.Row(same) is { State: not "sealed", Size: 3_000_000 } || r.Row(same)?.State == "sealed"), "小文件下载好了", r.Row(same)?.State);
+        b.Download(s.Link(same, 3_000_000, seed)); bool got = Rig.Wait(60, () => r.Row(same)?.Size == 3_000_000);
+        r.Check(got, "小文件下载好了", r.Row(same)?.State);
+        if (!got)
+        {
+            r.Say("  现在 V 盘里有：" + string.Join("、", r.Rows().Select(x => $"{x.Name}（{x.State}，{x.Size}）"))); r.Say("  管家的日志：\r\n    " + r.LogText(25).Replace("\n", "\r\n    "));
+            throw new InvalidOperationException("第一个文件就没下载成，后面不用试了");
+        }
         b.Download(s.Link(same, 2_000_000, seed + 1));
         r.Check(Rig.Wait(60, () => r.Rows().Count(x => x.Name.StartsWith(same1)) >= 2), "再下一个同名的，自动换了名字", string.Join("、", r.Rows().Where(x => x.Name.StartsWith(same1)).Select(x => x.Name)));
         // 上锁以前，同一个浏览器读得到
@@ -257,7 +262,7 @@ internal static class Checks
         foreach (var x in new[]
         {
             $"用“记事本”打开 {r.Drive}\\{Bait}：应该说没有权限。",
-            $"用“文件资源管理器”打开 V 盘：看得到名字；双击、复制、删除、改名都应该不行。",
+            $"用“文件资源管理器”打开 V 盘：应该直接说“拒绝访问”，连有哪些文件都看不到。",
             "在桌面打开“文件夹保险柜”小窗口，点“取出”：全屏变暗，只剩输密钥的框。（测试用的密钥在下面）",
             "复制测试密钥再粘贴进去：10 秒后到记事本按 Ctrl+V，应该贴不出来。",
             "暂停续传：运行“3-暂停续传”，按提示做。",

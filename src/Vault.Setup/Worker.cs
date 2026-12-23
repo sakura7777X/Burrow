@@ -152,9 +152,7 @@ internal static class Worker
 
     private static void Shortcut(string lnk)
     {
-        dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell")!)!;
-        dynamic s = shell.CreateShortcut(lnk);
-        s.TargetPath = AppPath; s.WorkingDirectory = Dir; s.Description = "打开保险柜的小窗口"; s.Save();
+        ShellLink.Save(lnk, AppPath, Dir, "打开保险柜的小窗口");
     }
 
     /// <summary>用普通权限打开小窗口。直接启动会继承管理员权限，拖文件就不灵了，所以让资源管理器代劳。</summary>

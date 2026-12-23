@@ -64,7 +64,8 @@ internal sealed class Rig
             Thread.Sleep(300);
         }
     }
-    public bool DriveUp => Directory.Exists(Drive + "\\");
+    /// <summary>V 盘在不在。陌生程序连门都进不去，所以“拒绝访问”说明它在；“找不到”才是不在。</summary>
+    public bool DriveUp { get { try { File.GetAttributes(Drive + "\\"); return true; } catch (UnauthorizedAccessException) { return true; } catch (Exception) { return false; } } }
     public FileRow? Row(string name) => Rows().FirstOrDefault(r => r.Name == name && r.State != "trashed");
     public bool WaitSealed(string name, double seconds) => Wait(seconds, () => Row(name)?.State == "sealed");
     public string LogText(int max = 300) { using var c = Open(); return string.Join("\n", c.Call("log", new() { ["max"] = max })["lines"]!.AsArray().Select(l => l!["text"]!.GetValue<string>())); }
