@@ -86,6 +86,13 @@ internal sealed class Browser : IDisposable
             if (hit != null)
             {
                 _target = Fox ? hit.GetValue<string>() : (await Send("Target.attachToTarget", new() { ["targetId"] = hit.GetValue<string>(), ["flatten"] = true }))["sessionId"]!.GetValue<string>();
+                // 网页地址有了，内容不一定已经出来。等到页面上的东西都在，再开始点
+                while (Eval("document.readyState+(document.getElementById('f')?'!':'')") != "complete!")
+                {
+                    if (DateTime.UtcNow > until) throw new InvalidOperationException("测试网页一直没加载完");
+                    await Task.Delay(300);
+                }
+                await Task.Delay(1000);
                 return;
             }
             if (DateTime.UtcNow > until) throw new InvalidOperationException("浏览器开了，但测试网页没出来");

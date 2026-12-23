@@ -106,8 +106,9 @@ internal sealed class Rig
     public static byte[] ForceRead(string path, int max)
     {
         EnableBackup();
-        var h = CreateFileW(path, 0x80000000, 7, IntPtr.Zero, 3, 0x02000000, IntPtr.Zero);
-        if (h.IsInvalid) throw new IOException($"强行打开失败：{Marshal.GetLastPInvokeError()}");
+        var h = CreateFileW(path, 0x80000000, 7, IntPtr.Zero, 3, 0x02000000, IntPtr.Zero); int why = Marshal.GetLastPInvokeError();
+        EnableBackup(false);
+        if (h.IsInvalid) throw new IOException($"强行打开失败：{why}");
         using var f = new FileStream(h, FileAccess.Read);
         var b = new byte[(int)Math.Min(max, f.Length)]; f.ReadExactly(b); return b;
     }
@@ -118,22 +119,23 @@ internal sealed class Rig
         if (h == -1)
         {
             // 列目录不认备份权限时，用系统自带的 robocopy /B 列
-            var (_, o) = Run("robocopy.exe", $"\"{dir}\" \"{Path.Combine(Path.GetTempPath(), "none")}\" /L /B /NJH /NJS /NS /NC /NDL /FP");
+            var (_, o) = Run("robocopy.exe", $"\"{dir}\" \"{Path.Combine(Path.GetTempPath(), "none")}\" /L /B /NJH /NJS /NS /NC /NDL /FP"); EnableBackup(false);
             return o.Split('\n').Select(x => x.Trim()).Where(x => x.Length > 3 && x.Contains('\\')).ToArray();
         }
         var l = new List<string>();
         do { if ((d.Attr & 16) == 0) l.Add(Path.Combine(dir, d.Name)); } while (FindNextFileW(h, out d));
-        FindClose(h);
+        FindClose(h); EnableBackup(false);
         return [.. l];
     }
     /// <summary>直接叫系统改名（.NET 自己的改名会先问“在不在”，问不到就不试了，测不出真相）。</summary>
     public static void RawMove(string a, string b) { if (!MoveFileExW(a, b, 1)) { int e = Marshal.GetLastPInvokeError(); throw e == 5 ? new UnauthorizedAccessException() : new IOException("错误 " + e); } }
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] private static extern bool MoveFileExW(string a, string b, int f);
-    private static void EnableBackup()
+    /// <summary>用完就关，不然后面开的命令行也会继承到这个本领，测出来就不是普通管理员的样子了。</summary>
+    private static void EnableBackup(bool on = true)
     {
         OpenProcessToken(Process.GetCurrentProcess().Handle, 0x28, out var t);
         LookupPrivilegeValueW(null, "SeBackupPrivilege", out long luid);
-        var tp = new TP { Count = 1, Luid = luid, Attr = 2 };
+        var tp = new TP { Count = 1, Luid = luid, Attr = on ? 2 : 0 };
         AdjustTokenPrivileges(t, false, ref tp, 0, IntPtr.Zero, IntPtr.Zero);
         CloseHandle(t);
     }
