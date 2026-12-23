@@ -28,7 +28,7 @@ internal static class Program
             Directory.CreateDirectory(Rig.Home);
             if (!Rig.Wait(120, () => r.Status() != null))
             {
-                if (a is ["--after-reboot"]) { r.Check(false, "重启后管家没有起来，重启测试停在这里"); return 1; }
+                if (a is ["--after-reboot"]) { r.Check(false, "重启后管家没有起来，重启测试停在这里"); Reboots.Stop(); return 1; }
                 Console.WriteLine("连不上管家。请先运行 1-安装测试版.cmd。"); return 2; }
             var st = r.Status();
             if (!st["testMode"]!.GetValue<bool>()) { Console.WriteLine("这个保险柜不是测试模式（可能放过真东西），不跑。请在一台新的虚拟机里，用“1-安装测试版.cmd”来装。"); return 2; }
@@ -72,7 +72,7 @@ internal static class Program
         var steps = new (int No, Action Do)[]
         {
             (1, () => Checks.Machine(r)), (2, () => Checks.PutBait(r)), (3, () => Checks.Outsiders(r)), (4, () => Checks.Fakes(r)), (5, () => Checks.Share(r)), (6, () => Checks.VaultIsNoise(r)), (7, () => Checks.WrongKey(r)),
-            (8, () => { using var s = new Site(); Checks.OneBrowser(r, true, s, big); Checks.OneBrowser(r, false, s, big); }), (9, () => Checks.NoTelegram(r)), (10, () => Checks.KillService(r)), (11, () => Checks.Pause(r)),
+            (8, () => { using var s = new Site(); Checks.OneBrowser(r, true, s, big); Checks.OneBrowser(r, false, s, big); }), (9, () => Checks.NoTelegram(r)), (10, () => Checks.KillService(r)), (11, () => { Checks.Pause(r, true); Checks.Pause(r, false); }),
         };
         foreach (var (no, act) in steps) if (only == null || only.Contains(no)) act();
         Checks.ByHand(r);
@@ -85,23 +85,23 @@ internal static class Resume
 {
     public static void Go(Rig r)
     {
-        foreach (var fox in new[] { true, false })
-            r.Section((fox ? "火狐" : "谷歌") + "：暂停续传", () =>
+        const bool fox = true; // 谷歌的已经自动测了
+            r.Section("火狐：暂停续传（用手点）", () =>
             {
                 if (Rig.Exe(fox) == null) { r.Skipped("暂停续传", "没装这个浏览器"); return; }
-                using var s = new Site { SlowBytesPerSecond = 4_000_000 };
+                using var s = new Site { SlowBytesPerSecond = 1_200_000 };
                 int seed = Random.Shared.Next(1, 1_000_000); const long size = 300_000_000; var name = $"续传{seed}.bin";
                 var profile = Path.Combine(Rig.Home, "resume-" + seed);
                 using (var b = r.OpenBrowser(fox, s, profile))
                 {
                     b.Download(s.Link(name, size, seed));
-                    Console.WriteLine("\n  浏览器正在慢慢下载一个文件。请你：\n    1. 打开浏览器的“下载”列表，点“暂停”。\n    2. 回到这里按回车。");
+                    Console.WriteLine("\n  浏览器正在慢慢下载一个文件。请你：\n    1. 在火狐里按 Ctrl+J 打开下载列表，在那个文件上点右键，选“暂停”（英文版是 Pause）。\n       请在 3 分钟内点，不然它就下完了。\n    2. 回到这里按回车。火狐会自己关掉再打开。");
                     Console.ReadLine();
                 }
                 Console.WriteLine("  浏览器已经关掉。现在重新打开……");
                 using (var b = r.OpenBrowser(fox, s, profile))
                 {
-                    Console.WriteLine("  请你：\n    3. 在新打开的浏览器里按 Ctrl+J，找到那个文件，点“继续”（或“恢复”“重试”）。\n    然后等着就行，下完会自动核对。");
+                    Console.WriteLine("  请你：\n    3. 在新打开的火狐里按 Ctrl+J，在那个文件上点右键，选“继续”（也可能叫“恢复”，英文版是 Resume）。\n    然后等着就行，下完会自动核对。");
                     s.SlowBytesPerSecond = 0;
                     r.Check(Rig.Wait(600, () => r.Row(name)?.Size == size && r.Row(name)?.State == "sealed"), "续传完并上了锁");
                     r.Check(s.Ranges.Any(x => !x.StartsWith("bytes=0-")), "确实是接着下的，不是从头来", string.Join("、", s.Ranges.Take(3)));
@@ -213,20 +213,25 @@ internal static class Reboots
     {
         File.WriteAllText(State, $"0 {times} 0");
         var x = Rig.Run("schtasks.exe", $"/create /f /tn {Task} /sc onstart /ru SYSTEM /rl highest /tr \"\\\"{Environment.ProcessPath}\\\" --after-reboot\"");
+        // 默认“用电池时不启动”。虚拟机会显示主机的电量，笔记本没插电就不会接着测，所以改掉
+        if (x.Code == 0) Rig.Run("powershell.exe", $"-NoProfile -Command \"Set-ScheduledTask -TaskName {Task} -Settings (New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries)\"");
         r.Title($"连续重启 {times} 次"); r.Check(x.Code == 0, "登记好了开机后自动接着测", x.Out);
         if (x.Code == 0) Restart(r);
     }
 
+    /// <summary>不再重启：取消开机自动接着测。</summary>
+    public static void Stop() { Rig.Run("schtasks.exe", $"/delete /f /tn {Task}"); File.Delete(State); }
+
     public static void Next(Rig r)
     {
-        if (!File.Exists(State)) { Rig.Run("schtasks.exe", $"/delete /f /tn {Task}"); return; }
+        if (!File.Exists(State)) { Stop(); return; }
         var p = File.ReadAllText(State).Split(' ').Select(int.Parse).ToArray(); int n = p[0] + 1, times = p[1], bad = p[2];
         bool ok = Rig.Wait(180, () => r.DriveUp && r.Status()["mounted"]!.GetValue<bool>()) && (r.Row(Checks.Bait) is not { State: "sealed" } row || r.FetchSha(row.Id) == Site.Sha(1, 200_000));
         if (!ok) bad++;
         r.Check(ok, $"第 {n} 次重启后，V 盘自己回来了", $"开机后 {Environment.TickCount64 / 1000} 秒");
         File.WriteAllText(State, $"{n} {times} {bad}");
         if (n < times) { Thread.Sleep(20_000); Restart(r); return; } // 留 20 秒，想停下来的人来得及关掉
-        Rig.Run("schtasks.exe", $"/delete /f /tn {Task}"); File.Delete(State);
+        Stop();
         r.Say($"\r\n━━━ 重启 {times} 次，V 盘没回来 {bad} 次 ━━━");
     }
     private static void Restart(Rig r) => Rig.Run("shutdown.exe", "/r /t 10 /c \"保险柜测试：10 秒后重启。想停下请运行 shutdown /a\"");

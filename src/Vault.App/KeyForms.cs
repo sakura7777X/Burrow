@@ -25,6 +25,8 @@ internal class DeskForm : Form
         Shown += (_, _) => { Ui.HideFromCapture(this); Activate(); };
         KeyDown += (_, e) => { if (e.KeyCode == Keys.Escape) { e.Handled = true; OnCancel(); } };
     }
+    /// <summary>多少秒没动静就自动关掉、退回原来的桌面。</summary>
+    public virtual int IdleLimit => 180;
     protected virtual void OnCancel() => Close();
     protected int W => LogicalToDeviceUnits(CardWidth);
 
@@ -87,6 +89,7 @@ internal sealed class AskKeyForm : DeskForm
 internal sealed class NewKeyForm : DeskForm
 {
     public bool Done { get; private set; }
+    public override int IdleLimit => 1800; // 用手抄两份要好几分钟，这期间不碰鼠标键盘是正常的
     private byte[] _key = KeyCodec.NewKey();
     private readonly string _recipient;
     private readonly Action<string, Func<byte[], byte[]?>> _enroll;
@@ -125,7 +128,7 @@ internal sealed class NewKeyForm : DeskForm
             Ui.Lbl("它就像保险柜唯一的一把钥匙。电脑里不会留底，这个窗口关掉就再也看不到了。", 10.5f, false, null, W),
             Ui.Lbl("钥匙丢了，柜子里的文件就永远打不开，谁也救不回来。", 10.5f, true, Ui.Red, W),
             paper,
-            Ui.Lbl("• 抄两份在纸上，分开放。再存一份在手机的密码管理器里。\n• 不要存在这台电脑上，也不要拍照发给别人。\n• 从左到右、从上到下，每行 4 组，每组 4 个。只会有 0-9 和 a-f。", 10, false, Ui.Soft, W),
+            Ui.Lbl("• 抄两份在纸上，分开放。再存一份在手机的密码管理器里。\n• 不要存在这台电脑上，也不要拍照发给别人。\n• 从左到右、从上到下，每行 4 组，每组 4 个。只会有 0-9 和 a-f。\n• 慢慢抄，不用赶。30 分钟没动静才会自动关掉，那样就要从头换一把新的。", 10, false, Ui.Soft, W),
             tick, Row(next, Ui.Btn("先不弄了", Close)));
     }
 

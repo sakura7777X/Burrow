@@ -41,7 +41,7 @@ internal sealed class Browser : IDisposable
                 "user_pref(\"termsofuse.bypassNotification\", true);", "user_pref(\"browser.startup.homepage_override.mstone\", \"ignore\");", "user_pref(\"app.update.enabled\", false);", "user_pref(\"browser.safebrowsing.downloads.enabled\", false);",
                 "user_pref(\"remote.active-protocols\", 1);", "user_pref(\"network.proxy.type\", 0);",
             }));
-            args = ["-no-remote", "-profile", profile, "--remote-debugging-port", port.ToString(), firstPage];
+            args = ["-no-remote", "-remote-allow-system-access", "-profile", profile, "--remote-debugging-port", port.ToString(), firstPage];
         }
         else
         {
@@ -154,9 +154,23 @@ internal sealed class Browser : IDisposable
         return c["exceptionDetails"] is { } x ? "出错：" + (x["exception"]?["description"] ?? x["text"]) : c["result"]!["value"]?.ToString() ?? "";
     }
 
-    /// <summary>打开谷歌自己的“下载内容”页，按“暂停”或“继续”按钮。返回按钮原来的名字；没有这个按钮返回空。只用于谷歌。</summary>
+    /// <summary>暂停或继续最近那个下载。返回空表示没做成。谷歌：真的去按“下载内容”页上的按钮；火狐：做的事和按它自己的“暂停”“继续”一样。</summary>
     public string PauseOrResume(bool resume)
     {
+        if (Fox)
+        {
+            var top = Send("browsingContext.getTree", new() { ["moz:scope"] = "chrome" }).GetAwaiter().GetResult()["contexts"]!.AsArray()[0]!["context"]!.GetValue<string>();
+            var js = "(async()=>{const {Downloads}=ChromeUtils.importESModule('resource://gre/modules/Downloads.sys.mjs');const l=await (await Downloads.getList(Downloads.ALL)).getAll();const d=l[l.length-1];if(!d)return '?列表是空的';"
+                + (resume ? "if(!d.stopped)return '?本来就在下';if(!d.hasPartialData)return '?半截的没留住';d.start().catch(()=>{});return '继续'" : "if(d.stopped)return '?已经停了';await d.cancel();return d.hasPartialData?'暂停':'?暂停后半截的没留住'") + "})()";
+            for (int i = 0; i < 20; i++)
+            {
+                var r = Send("script.evaluate", new() { ["expression"] = js, ["target"] = new JsonObject { ["context"] = top }, ["awaitPromise"] = true }).GetAwaiter().GetResult();
+                var v = r["type"]!.GetValue<string>() == "success" ? r["result"]!["value"]?.ToString() ?? "?" : "?出错：" + r["exceptionDetails"]?["text"];
+                if (!v.StartsWith('?')) return v;
+                LastButtons = v; Thread.Sleep(500);
+            }
+            return "";
+        }
         var t = Send("Target.createTarget", new() { ["url"] = "chrome://downloads" }).GetAwaiter().GetResult()["targetId"]!.GetValue<string>();
         var old = _target;
         try

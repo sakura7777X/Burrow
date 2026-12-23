@@ -30,9 +30,9 @@ internal static class SecureDesk
                 {
                     if (!SetThreadDesktop(desk)) return; // 必须在建任何窗口之前
                     using var f = make();
-                    // 忘了关、或者卡住：3 分钟没动静就自动退回原来的桌面，不把人困在这里
+                    // 忘了关、或者卡住：一段时间没动静就（输密钥 3 分钟，抄新密钥 30 分钟）自动退回原来的桌面，不把人困在这里
                     using var idle = new System.Windows.Forms.Timer { Interval = 1000 };
-                    idle.Tick += (_, _) => { if (IdleSeconds() > 180) f.Close(); };
+                    idle.Tick += (_, _) => { if (IdleSeconds() > (f is DeskForm d ? d.IdleLimit : 180)) f.Close(); };
                     f.Shown += (_, _) => { shown = SwitchDesktop(desk); if (!shown) f.Close(); else { f.Activate(); idle.Start(); } };
                     Application.Run(f);
                 }

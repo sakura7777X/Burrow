@@ -8,17 +8,17 @@ p{margin:10px 0}ol,ul{padding-left:1.5em;margin:10px 0}li{margin:7px 0}b.k{backg
 .stop{background:var(--redpale);border-radius:10px;padding:16px 20px;margin:20px 0}.stop b{color:var(--red)}.box{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:14px 20px;margin:18px 0}
 img{max-width:100%;border:1px solid var(--line);border-radius:8px;margin:12px 0 2px;display:block}figcaption,.soft{color:var(--soft);font-size:16px}figure{margin:16px 0}table{border-collapse:collapse;width:100%;margin:14px 0;font-size:17px}td,th{border-bottom:1px solid var(--line);text-align:left;padding:9px 10px 9px 0;vertical-align:top}th{color:var(--soft);font-weight:600}a{color:var(--blue)}nav a{display:block;padding:3px 0}code{font-family:Consolas,monospace;font-size:.95em}
 </style><main>
-<h1>文件夹保险柜</h1><p class="soft">安装和测试说明 · 第 1.0.1 版</p>
+<h1>文件夹保险柜</h1><p class="soft">安装和测试说明 · 第 1.0.2 版</p>
 <p>它在电脑里做出一个 V 盘，像一个只收不给的投信口。火狐和谷歌能往里放文件，别的程序打不开。放进去的文件过一分钟自动上锁，只有你手里那把 64 位的钥匙能打开。</p>
 <div class="stop"><b>先别放真文件。</b><br>主要功能已经在云端的 Windows 上真的跑过，都通过了。但还没有连续跑过 48 小时，也没有在 Windows 11 真电脑上用过。装到真电脑后，先放一周不重要的文件，没出问题再放真的。</div>
 <div class="stop"><b>钥匙丢了，文件就永远打不开。</b><br>电脑里不留底，没有“忘记密码”，做它的人也救不回来。这一版也没有备份功能，金库里的文件被删掉或硬盘坏了，同样找不回来。</div>
 <nav class="box"><b>目录</b><a href="#vm">一、在虚拟机里先试（有地方再做）</a><a href="#real">二、装到真电脑</a><a href="#key">三、配钥匙</a><a href="#use">四、平时怎么用</a><a href="#tg">五、接上 Telegram（可以不做）</a><a href="#out">六、把文件都取出来，再卸载</a><a href="#help">七、出了问题怎么办</a><a href="#limit">八、它挡不住什么</a></nav>
 
 <h2 id="vm">一、在虚拟机里先试（有地方再做）</h2>
-<p>这一步要空出约 80 GB。1 和 2 在云端已经测过，在虚拟机里主要是补上 3、4、5。没地方可以跳过，但那几样就等于没测过，装到真电脑后更要只放不重要的文件。</p>
+<p>已经有 Windows 11 虚拟机的，里面空出 20 GB 就够；从头新建一台，要给它约 80 GB。如果是别人帮忙测，请把另外那份“一小时测试说明”给对方。没地方可以跳过这一步，但装到真电脑后，更要只放不重要的文件。</p>
 <p>虚拟机就是“电脑里的电脑”。在里面怎么折腾，都伤不到外面的真电脑。如果你不会弄，可以让 agent 在你的电脑上帮你建。</p>
 <h3>准备</h3>
-<ol><li>建一台 Windows 11 的虚拟机，硬盘给 80 GB 以上。Windows 专业版自带的 Hyper-V 就能建。</li>
+<ol><li>准备一台 Windows 11 的虚拟机，VirtualBox 或 Hyper-V 都行，C 盘至少空 20 GB。开始之前先拍一个“快照”，测坏了能一下退回来。</li>
 <li>在虚拟机里打开“Windows 安全中心”，进“应用和浏览器控制”，看“智能应用控制”。如果开着，在虚拟机里把它关掉，不然它会拦住所有没买签名的小程序。</li>
 <li>从官网装好火狐和谷歌浏览器。</li>
 <li>打开 WinFsp 的官方发布页 <a href="https://github.com/winfsp/winfsp/releases">github.com/winfsp/winfsp/releases</a>，下载 <code>winfsp-2.2.26323.msi</code>，或者版本号更大的正式版。双击，一路点 <b class="k">Next</b> 装完。它是做出 V 盘用的驱动。</li>
@@ -27,12 +27,13 @@ img{max-width:100%;border:1px solid var(--line);border-radius:8px;margin:12px 0 
 <p>打开“虚拟机测试”文件夹，按号码一个一个双击。Windows 弹出“已保护你的电脑”时，点 <b class="k">更多信息</b>，再点 <b class="k">仍要运行</b>。</p>
 <table><tr><th>双击哪个</th><th>它做什么</th><th>要多久</th></tr>
 <tr><td>1-安装测试版</td><td>装上测试专用的保险柜。在真电脑上它会拒绝安装。</td><td>几分钟</td></tr>
-<tr><td>2-自动测试</td><td>让各种程序去偷、去改、去删，也用真的火狐和谷歌下载、上传。</td><td>大约半小时</td></tr>
-<tr><td>3-暂停续传</td><td>下载到一半关掉浏览器，再接着下。要你点几下。</td><td>十来分钟</td></tr>
-<tr><td>4-连续重启20次</td><td>电脑自己反复重启，看 V 盘每次回不回来。</td><td>大约一小时</td></tr>
-<tr><td>5-折磨测试48小时</td><td>两天两夜不停存取，还会反复把管家强行关掉。</td><td>两天</td></tr></table>
+<tr><td>2-自动测试</td><td>让各种程序去偷、去改、去删，也用真的火狐和谷歌下载、上传、暂停再继续。</td><td>大约 15 分钟</td></tr>
+<tr><td>3-火狐暂停续传</td><td>下载到一半暂停，关掉火狐，再接着下。要你点几下。</td><td>5 分钟</td></tr>
+<tr><td>4-连续重启3次</td><td>虚拟机自己重启三次，看 V 盘每次回不回来。</td><td>大约 10 分钟</td></tr>
+<tr><td>5-折磨测试15分钟</td><td>不停存取，还会反复把管家强行关掉。</td><td>大约 20 分钟</td></tr>
+<tr><td>更久的测试</td><td>里面有重启 20 次和折磨 48 小时，有时间再做。</td><td>一小时；两天</td></tr></table>
 <p>结果写在桌面的“保险柜测试报告.txt”里，每一条是“通过”或“没过”。报告最后还有几样要你亲手试的，照着做就行。</p>
-<div class="box"><b>怎么算过关：</b>五样都做完，没有一条“没过”，也没有一次蓝屏。只要有一条“没过”，就先别装真电脑，把报告发给 agent 去修。</div>
+<div class="box"><b>怎么算过关：</b>没有一条“没过”，也没有一次蓝屏。“跳过”不算没过，后面写着原因。只要有一条“没过”，就先别装真电脑，把报告发给 agent 去修。</div>
 <p>测试里的密钥是现场随便生成的，和你以后用的没有关系。别在虚拟机里用你真正的密钥。</p>
 
 <h2 id="real">二、装到真电脑</h2>
@@ -42,7 +43,7 @@ img{max-width:100%;border:1px solid var(--line);border-radius:8px;margin:12px 0 
 <p>第一周只放不重要的文件，每天取出一两个，看看是不是好的。</p>
 
 <h2 id="key">三、配钥匙</h2>
-<ol><li>准备好纸和笔，点 <b class="k">纸笔准备好了，开始</b>。</li><li>屏幕会变暗，出现 64 位密钥。别的窗口暂时看不到，这样别的程序就不容易偷看。</li><li>抄两份，分开放。再存一份在手机的密码管理器里。不要存在这台电脑上，也别拍照发给别人。</li><li>看着纸重新输一遍。输对了，保险柜用它打开一个测试文件，成功以后才正式启用。</li></ol>
+<ol><li>准备好纸和笔，点 <b class="k">纸笔准备好了，开始</b>。</li><li>屏幕会变暗，出现 64 位密钥。别的窗口暂时看不到，这样别的程序就不容易偷看。</li><li>慢慢抄两份，分开放。再存一份在手机的密码管理器里。不要存在这台电脑上，也别拍照发给别人。</li><li>看着纸重新输一遍。输对了，保险柜用它打开一个测试文件，成功以后才正式启用。</li></ol>
 <figure><img src="data:image/png;base64,@NEW@" alt="显示新密钥的窗口"><figcaption>配钥匙的样子。图里的密钥是例子，故意弄花了。</figcaption></figure>
 <p>以后复制密钥来粘贴也行，10 秒后它会自动把剪贴板清空。如果你开着 Windows 的“剪贴板历史记录”（在“设置 → 系统 → 剪贴板”），请关掉，不然密钥会留在记录里。</p>
 
@@ -71,7 +72,7 @@ img{max-width:100%;border:1px solid var(--line);border-radius:8px;margin:12px 0 
 <h2 id="help">七、出了问题怎么办</h2>
 <table><tr><th>情况</th><th>怎么办</th></tr>
 <tr><td>V 盘不见了</td><td>先等一分钟，它会自己回来。还不行就重启电脑。V 盘不见的时候，文件都锁着，不会丢。</td></tr>
-<tr><td>屏幕停在输密钥那里</td><td>等 3 分钟会自动回去。急的话按 <b class="k">Ctrl + Alt + Del</b>，注销再登录。</td></tr>
+<tr><td>屏幕停在输密钥那里</td><td>等 3 分钟会自动回去（第一次抄新密钥时是 30 分钟）。急的话按 <b class="k">Ctrl + Alt + Del</b>，注销再登录。</td></tr>
 <tr><td>保险柜彻底打不开了</td><td>用“钥匙工具”：点右键选“以管理员身份运行”，选 1，输密钥，它不靠保险柜也能把文件取出来。所以请把压缩包留一份。</td></tr>
 <tr><td>说“投信口被换过”</td><td>如果不是你自己重装的，先别往里放东西，去查电脑有没有中毒。</td></tr>
 <tr><td>说密钥不对</td><td>照着纸一位一位核对，最常看错的是 b 和 6、1 和 7。</td></tr>

@@ -16,7 +16,7 @@ internal static class Checks
         using (var k = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\SecureBoot\State"))
         {
             int? v = k?.GetValue("UEFISecureBootEnabled") as int?;
-            if (v == null || (v == 0 && Cloud)) r.Skipped("安全启动开着", "这台虚拟机没有安全启动"); else r.Check(v == 1, "安全启动开着", "值=" + v);
+            if (v != 1) r.Skipped("安全启动开着", v == null ? "这台虚拟机没有安全启动" : "这台虚拟机没打开安全启动。虚拟机里不要紧，只是这一样没测到"); else r.Check(true, "安全启动开着");
         }
         var (_, bcd) = Rig.Run("bcdedit.exe", "/enum {current}");
         if (Cloud) r.Skipped("没有打开“测试模式”", "云端机器自带这个设置，改不了"); else r.Check(!bcd.Contains("testsigning") || !bcd.Split('\n').Any(l => l.Contains("testsigning") && l.Contains("Yes")), "没有打开“测试模式”");
@@ -239,27 +239,28 @@ internal static class Checks
         foreach (var x in r.Rows().Where(x => x.Name.StartsWith(same1) && x.State == "sealed")) r.Trash(x.Id);
     });
 
-    public static void Pause(Rig r) => r.Section("11. 谷歌：下载到一半暂停、浏览器突然没了、再接着下", () =>
+    public static void Pause(Rig r, bool fox) => r.Section($"11. {(fox ? "火狐" : "谷歌")}：下载到一半暂停、浏览器突然没了、再接着下", () =>
     {
-        if (Rig.Exe(false) == null) { r.Skipped("暂停续传", "没装谷歌"); return; }
+        if (Rig.Exe(fox) == null) { r.Skipped("暂停续传", "没装这个浏览器"); return; }
         using var s = new Site { SlowBytesPerSecond = 5_000_000 };
         int seed = Random.Shared.Next(1, 1_000_000); const long size = 200_000_000; var name = $"续传{seed}.bin"; var profile = Path.Combine(Rig.Home, "pause-" + seed);
-        FileRow? Part() => r.Rows().FirstOrDefault(x => x.State != "trashed" && x.Name.EndsWith(".crdownload"));
-        using (var b = r.OpenBrowser(false, s, profile))
+        FileRow? Part() => r.Rows().FirstOrDefault(x => x.State != "trashed" && x.Name.EndsWith(fox ? ".part" : ".crdownload"));
+        using (var b = r.OpenBrowser(fox, s, profile))
         {
             b.Download(s.Link(name, size, seed)); r.Check(Rig.Wait(30, () => Part()?.Size > 5_000_000), "下载开始了", Part()?.Size + " 字节");
             var p = b.PauseOrResume(false); if (p == "") { r.Scene("暂停"); r.Check(false, "按下“暂停”", b.LastButtons); return; }
-            Thread.Sleep(2000); var a = Part()!.Size; Thread.Sleep(12_000); var z = Part();
+            Thread.Sleep(3000); var a = Part()!.Size; Thread.Sleep(12_000); var z = Part();
             r.Check(z != null && z.Size == a && a < size && z.State != "sealed", "暂停了，没有再长大；半截文件也没被误锁", $"{a} 字节，{z?.State}");
             r.Check(b.PauseOrResume(true) != "" && Rig.Wait(20, () => Part()?.Size > a), "按“继续”，接着长大");
-            r.Check(b.PauseOrResume(false) != "", "再暂停一次"); Thread.Sleep(2000); b.Crash();
+            r.Check(b.PauseOrResume(false) != "", "再暂停一次"); Thread.Sleep(5000); b.Crash();
         }
         var half = Part()?.Size ?? 0; r.Check(half > 0, "浏览器突然没了，半截文件还在", half + " 字节");
         s.SlowBytesPerSecond = 0; s.Ranges.Clear();
-        using (var b = r.OpenBrowser(false, s, profile))
+        using (var b = r.OpenBrowser(fox, s, profile))
         {
             var p = b.PauseOrResume(true); if (p == "") { r.Scene("继续"); r.Check(false, "重开浏览器，按“继续”", b.LastButtons); return; }
-            r.Check(Rig.Wait(90, () => r.Row(name) is { State: "sealed", Size: size }), "重开浏览器后下完，并上了锁");
+            bool done = Rig.Wait(90, () => r.Row(name) is { State: "sealed", Size: size }); if (!done) r.Scene("续传-" + (fox ? "狐" : "歌"));
+            r.Check(done, "重开浏览器后下完，并上了锁");
             r.Check(s.Ranges.Any(x => x != "bytes=0-"), "确实是接着下的，不是从头来", string.Join("、", s.Ranges.Take(3)));
             r.Check(r.FetchSha(r.Row(name)!.Id) == Site.Sha(seed, size), "内容一个字节都没错"); r.Trash(r.Row(name)!.Id);
         }
@@ -294,7 +295,7 @@ internal static class Checks
             $"用“文件资源管理器”打开 V 盘：应该直接说“拒绝访问”，连有哪些文件都看不到。",
             "在桌面打开“文件夹保险柜”小窗口，点“取出”：全屏变暗，只剩输密钥的框。（测试用的密钥在下面）",
             "复制测试密钥再粘贴进去：10 秒后到记事本按 Ctrl+V，应该贴不出来。",
-            "火狐的暂停续传：运行“3-暂停续传”，按提示做。（谷歌的已经自动测了）",
+            "火狐的暂停续传：运行“3-火狐暂停续传”，按提示做。",
             "如果接了 Telegram：强行结束管家后应该收到提醒；断网一会儿再连上，漏掉的会补发。",
         }) r.Say("  □ " + x);
     }
