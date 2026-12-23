@@ -41,8 +41,7 @@ internal sealed class Browser : IDisposable
                 "user_pref(\"termsofuse.bypassNotification\", true);", "user_pref(\"browser.startup.homepage_override.mstone\", \"ignore\");", "user_pref(\"app.update.enabled\", false);", "user_pref(\"browser.safebrowsing.downloads.enabled\", false);",
                 "user_pref(\"remote.active-protocols\", 1);", "user_pref(\"network.proxy.type\", 0);",
             }));
-            // 最后那个开关必须放在网址后面：火狐碰到不认识的开关，会把它后面那一项也一起丢掉
-            args = ["-no-remote", "-profile", profile, "--remote-debugging-port", port.ToString(), firstPage, "-remote-allow-system-access"];
+            args = ["-no-remote", "-profile", profile, "--remote-debugging-port", port.ToString(), firstPage];
         }
         else
         {
@@ -51,7 +50,9 @@ internal sealed class Browser : IDisposable
             if (!File.Exists(pref)) File.WriteAllText(pref, $"{{\"download\":{{\"default_directory\":{js(downloadDir)},\"prompt_for_download\":false,\"directory_upgrade\":true}},\"safebrowsing\":{{\"enabled\":false}},\"profile\":{{\"default_content_setting_values\":{{\"automatic_downloads\":1}}}}}}");
             args = [$"--user-data-dir={profile}", $"--remote-debugging-port={port}", "--no-first-run", "--no-default-browser-check", "--do-not-de-elevate", "--disable-search-engine-choice-screen", "--no-proxy-server", .. Extra, firstPage];
         }
-        var b = new Browser(fox, Process.Start(new ProcessStartInfo(exe, args) { UseShellExecute = false, RedirectStandardError = true, RedirectStandardOutput = true })!) { _profile = profile };
+        var si = new ProcessStartInfo(exe, args) { UseShellExecute = false, RedirectStandardError = true, RedirectStandardOutput = true };
+        if (fox) si.Environment["MOZ_REMOTE_ALLOW_SYSTEM_ACCESS"] = "1"; // 只对这个测试用的火狐：让测试能按它的“暂停”“继续”
+        var b = new Browser(fox, Process.Start(si)!) { _profile = profile };
         b._p.OutputDataReceived += (_, _) => { }; b._p.ErrorDataReceived += (_, _) => { }; b._p.BeginErrorReadLine(); b._p.BeginOutputReadLine();
         try { b.Attach(port, firstPage).GetAwaiter().GetResult(); return b; }
         catch { b.Dispose(); throw; }
