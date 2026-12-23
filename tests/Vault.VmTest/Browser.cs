@@ -41,7 +41,8 @@ internal sealed class Browser : IDisposable
                 "user_pref(\"termsofuse.bypassNotification\", true);", "user_pref(\"browser.startup.homepage_override.mstone\", \"ignore\");", "user_pref(\"app.update.enabled\", false);", "user_pref(\"browser.safebrowsing.downloads.enabled\", false);",
                 "user_pref(\"remote.active-protocols\", 1);", "user_pref(\"network.proxy.type\", 0);",
             }));
-            args = ["-no-remote", "-remote-allow-system-access", "-profile", profile, "--remote-debugging-port", port.ToString(), firstPage];
+            // 最后那个开关必须放在网址后面：火狐碰到不认识的开关，会把它后面那一项也一起丢掉
+            args = ["-no-remote", "-profile", profile, "--remote-debugging-port", port.ToString(), firstPage, "-remote-allow-system-access"];
         }
         else
         {

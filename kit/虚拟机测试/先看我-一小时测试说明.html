@@ -1,0 +1,107 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>文件夹保险柜：虚拟机一小时测试说明</title>
+<style>
+:root{--ink:#1d2433;--soft:#5b6578;--line:#dfe3ea;--blue:#1d5fbf;--red:#b3261e;--green:#1f7a3f;--paper:#fff;--ground:#f4f6f9;--pale:#eaf1fc;--redpale:#fdeceb}
+*{box-sizing:border-box}body{margin:0;background:var(--ground);color:var(--ink);font:17px/1.75 "Microsoft YaHei","PingFang SC","Noto Sans CJK SC",sans-serif}
+main{max-width:800px;margin:0 auto;padding:34px 20px 80px}h1{font-size:30px;line-height:1.35;margin:0 0 4px}h2{font-size:24px;margin:46px 0 8px;line-height:1.4}h3{font-size:19px;margin:26px 0 4px}
+p{margin:8px 0}ol,ul{padding-left:1.5em;margin:8px 0}li{margin:6px 0}b.k{background:var(--pale);padding:1px 7px;border-radius:5px;font-weight:600}
+.stop{background:var(--redpale);border-radius:10px;padding:14px 20px;margin:16px 0}.stop b{color:var(--red)}.box{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 20px;margin:16px 0}
+.ok,.no{padding:2px 0 2px 14px;border-left:4px solid var(--green);margin:8px 0}.no{border-color:var(--red)}
+.ok b{color:var(--green)}.no b{color:var(--red)}.soft{color:var(--soft);font-size:15px}table{border-collapse:collapse;width:100%;margin:12px 0;font-size:16px}td,th{border-bottom:1px solid var(--line);text-align:left;padding:8px 10px 8px 0;vertical-align:top}th{color:var(--soft);font-weight:600}a{color:var(--blue)}code{font-family:Consolas,monospace;font-size:.95em}
+@media print{body{background:#fff;font-size:11.5pt;line-height:1.6}main{max-width:none;padding:0}h2{break-after:avoid}h3{break-after:avoid}.ok,.no,.box,.stop,tr{break-inside:avoid}}
+</style><main>
+<h1>文件夹保险柜：虚拟机一小时测试说明</h1><p class="soft">程序版本 1.0.2 · 给来帮忙测试的人 · 不需要懂电脑技术</p>
+<p>“文件夹保险柜”会在 Windows 里做出一个 V 盘。只有火狐和谷歌浏览器能往里放文件，放进去的会自动上锁，要用一把 64 位的密钥才能取出来。</p>
+<p>它在云端的 Windows 服务器上已经自动测过很多遍。你要帮忙看的，是云端看不到的部分：真正的 Windows 11、输密钥的画面，还有重启以后好不好用。</p>
+<div class="stop"><b>三条规矩</b><ol><li>只在 VirtualBox 虚拟机里做，别装到外面的真电脑上。</li><li>只用随手新建的测试文件和测试时现配的密钥，不放任何真文件，也别用主人自己的密钥。</li><li>不用填 Telegram，也别登录任何账号。</li></ol></div>
+<table><tr><th>哪一段</th><th>做什么</th><th>大约多久</th></tr>
+<tr><td>准备</td><td>装好要用的东西，拍一个快照。最好提前一天做完</td><td>30～40 分钟，不算在一小时里</td></tr>
+<tr><td>甲</td><td>像普通人一样装上、配钥匙、存、取</td><td>25 分钟</td></tr>
+<tr><td>乙</td><td>退回快照，跑自动测试，再连续重启 3 次</td><td>30 分钟</td></tr>
+<tr><td>交结果</td><td>填一张小表，把报告发回来</td><td>5 分钟</td></tr></table>
+
+<h2>准备（提前做，不算在一小时里）</h2>
+<h3>1. 看看虚拟机合不合适</h3>
+<table><tr><th>要看的</th><th>在哪看</th><th>要求</th></tr>
+<tr><td>Windows 版本</td><td>虚拟机里按 <b class="k">Win + R</b>，输入 <code>winver</code>，回车</td><td>最好是 Windows 11。是 Windows 10 也能测，在结果里写明</td></tr>
+<tr><td>系统类型</td><td>设置 → 系统 → 系统信息（有的叫“关于”）</td><td>“基于 x64 的处理器”。写着 ARM 的装不了</td></tr>
+<tr><td>虚拟机里的空间</td><td>打开“此电脑”，看 C 盘</td><td>空 20 GB 以上</td></tr>
+<tr><td>外面真电脑的空间</td><td>虚拟机文件所在的那个盘</td><td>空 30 GB 以上最好。拍了快照后，虚拟机里写的东西都会另占外面的空间。只有 15 GB 左右时，别做最后的“有空再做”</td></tr>
+<tr><td>内存</td><td>VirtualBox 里这台虚拟机的“设置 → 系统”</td><td>4 GB 以上，处理器 2 个以上</td></tr>
+<tr><td>账号</td><td>虚拟机里登录的账号</td><td>是管理员，弹窗能点“是”</td></tr></table>
+<p>空间是按测试要写的文件估的，不是精确数字。如果外面是笔记本，请插上电源，并关掉自动睡眠。</p>
+<h3>2. 在虚拟机里装三样东西</h3>
+<ol><li>从火狐官网装火狐，从谷歌官网装谷歌浏览器。装的时候弹出“是否允许更改”，要点 <b class="k">是</b>，不然谷歌会装到别的位置，保险柜认不出来。两个都打开一次，把欢迎页点过去，再关掉。</li>
+<li>打开 WinFsp 的官方发布页 <a href="https://github.com/winfsp/winfsp/releases">github.com/winfsp/winfsp/releases</a>，下载 <code>winfsp-2.2.26323.msi</code>，或者版本号更大的正式版。双击，一路 <b class="k">Next</b> 装完。它是做出 V 盘要用的驱动。</li>
+<li>打开“Windows 安全中心 → 应用和浏览器控制 → 智能应用控制”。如果是开着的，在虚拟机里把它关掉，不然它会拦住没买数字签名的小程序。没有这一项就跳过。</li></ol>
+<h3>3. 把“文件夹保险柜.zip”放进虚拟机</h3>
+<p>三种办法选一种。前两种要先在虚拟机里装“增强功能”：虚拟机窗口顶上的菜单“设备（Devices）→ 安装增强功能（Insert Guest Additions CD Image）”，照提示装完，重启虚拟机。</p>
+<ul><li><b>拖进去：</b>“设备 → 拖放（Drag and Drop）”选“主机到虚拟机（Host To Guest）”，再把 zip 从外面拖到虚拟机桌面。</li>
+<li><b>共享文件夹：</b>“设备 → 共享文件夹（Shared Folders）”加一个文件夹，把 zip 放进去。在虚拟机的文件资源管理器里打开 <code>\\vboxsvr</code> 就能看到它。</li>
+<li><b>在虚拟机里下载：</b>如果 zip 是用网盘或邮箱发给你的，在虚拟机的浏览器里直接下载。</li></ul>
+<p><b>不管哪种办法，都要先把 zip 复制到虚拟机的桌面</b>，再点右键选 <b class="k">全部解压缩</b>。不要在共享文件夹里直接运行。</p>
+<h3>4. 关掉两样会捣乱的</h3>
+<ul><li>“设备 → 共享剪贴板（Shared Clipboard）”选 <b class="k">已禁用（Disabled）</b>。不然虚拟机里的测试密钥会跑到外面，剪贴板那一项也测不准。</li>
+<li>别在虚拟机里装远程控制软件来操作。输密钥的画面会躲开截屏，那类软件可能只看到黑屏或停住的画面。请直接在 VirtualBox 的窗口里操作。</li></ul>
+<h3>5. 拍一个快照</h3>
+<p>快照就像游戏存档，测坏了能一下退回来。先把虚拟机正常关机，再在 VirtualBox 主窗口选中这台虚拟机，打开“快照（Snapshots）”，点“生成（Take）”，名字写 <code>准备好了</code>。</p>
+
+<h2>甲、像普通人一样用一遍（25 分钟）</h2>
+<p>每一步都写了“对”和“不对”的样子。不对时先拍照或记下画面上的字，再接着做下一步。</p>
+<h3>甲1. 安装（3 分钟）</h3>
+<ol><li>开机，打开桌面上解压出来的“文件夹保险柜”文件夹，双击 <b class="k">安装</b>。</li><li>出现“Windows 已保护你的电脑”时，点 <b class="k">更多信息</b>，再点 <b class="k">仍要运行</b>。问“是否允许更改”时点 <b class="k">是</b>。上面写着“未知发布者”是正常的，因为没有买数字签名。</li><li>窗口里会用绿字写“WinFsp 2.2.26323 已经装好，可以继续。”点 <b class="k">安装</b>。</li><li>出现“装好了”以后，点 <b class="k">打开小窗口</b>。</li></ol>
+<div class="ok"><b>对：</b>小窗口打开了，顶上是黄色的“还没有设密钥”，下面写着“第一次使用，先配一把钥匙”。桌面多了一个“文件夹保险柜”图标。</div><div class="no"><b>不对：</b>出现“没装成”，或者小窗口一直写着“正在找管家……”。</div>
+<h3>甲2. 配钥匙（7 分钟，这一步最要紧）</h3>
+<ol><li>点 <b class="k">纸笔准备好了，开始</b>。</li><li>整个屏幕会变成深蓝色，中间一张白卡片，写着“这是你的密钥，现在就抄下来”。卡片上是 16 组、每组 4 个的数字和字母。</li><li>按一下 <b class="k">Alt + Tab</b>，看能不能切到别的窗口。</li><li>把密钥抄在纸上。这是测试密钥，用手机对着屏幕拍一张也行。</li><li>勾上“我已经抄了两份，并且对着屏幕核对过一遍”，点 <b class="k">下一步：重新输一遍</b>。</li><li><b>先故意输错一位</b>，点 <b class="k">确定</b>。看完提示，再改成对的，点 <b class="k">确定</b>。</li></ol>
+<div class="ok"><b>对：</b>字清楚，没有挤在一起或跑到屏幕外；Alt + Tab 切不到别的窗口；输错时出现红字“和刚才的密钥不一样，纸上可能抄错了”；输对以后回到平常的桌面，弹出“密钥设好了，保险柜正式启用。”，小窗口顶上变成绿色的“保险柜正常，V 盘开着”。</div><div class="no"><b>不对：</b>黑屏、画面卡住、键盘打不进字、回不到平常的桌面，或者弹出“干净桌面打不开”。卡住时先等 3 分钟，再看后面的“出事了怎么办”。</div>
+<p>为了后面省事，在虚拟机里打开“记事本”，把这 64 位打进去，先不用保存。只有测试密钥能这么做。</p>
+<h3>甲3. 存一个文件（2 分钟）</h3>
+<ol><li>在虚拟机桌面新建一个文本文件，取名 <code>测试一.txt</code>，里面随便写一句话，保存。</li><li>把它拖进小窗口。拖不动就点 <b class="k">存入文件</b> 来选。</li></ol>
+<div class="ok"><b>对：</b>弹出“存好了 1 个文件，已经上锁。”，列表里有“测试一.txt”，状态是绿色的“已上锁”。全程没有要密钥。</div>
+<h3>甲4. 试着偷看（3 分钟）</h3>
+<ol><li>打开“此电脑”，双击 V 盘。</li><li>打开一个新的记事本窗口，点“文件 → 打开”，在文件名那里输入 <code>V:\测试一.txt</code>，回车。</li></ol>
+<div class="ok"><b>对：</b>两次都打不开，Windows 说拒绝访问或没有权限。</div><div class="no"><b>不对：</b>看到了 V 盘里有哪些文件，或者看到了你写的那句话。</div>
+<h3>甲5. 取出来（5 分钟）</h3>
+<ol><li>在小窗口里点一下“测试一.txt”，点 <b class="k">取出</b>。选“文档”文件夹。</li><li>屏幕又会变成深蓝色，写着“请输入密钥”。先随便输 64 个 <code>a</code>，点 <b class="k">确定</b>，看提示，再点 <b class="k">取消</b>。</li><li>到记事本里，选中刚才打的 64 位密钥，按 <b class="k">Ctrl + C</b>。</li><li>再点一次 <b class="k">取出</b>，这回在输密钥的画面上点 <b class="k">粘贴</b>，再点 <b class="k">确定</b>。</li><li>等 15 秒，到记事本里按 <b class="k">Ctrl + V</b>。</li><li>打开“文档”里的“测试一.txt”，看内容。</li></ol>
+<div class="ok"><b>对：</b>输错时出现红字“密钥不对。请照着纸再核对一遍”；输对以后弹出“取出来了，放在：”；取出来的内容和原来一样；15 秒后 Ctrl + V 贴不出密钥。</div><div class="no"><b>不对：</b>错的密钥也能取出来，内容变了，或者 15 秒后还能贴出密钥。最后一种请顺手看看：按 <b class="k">Win + V</b> 有没有“剪贴板历史记录”，开着的话写在结果里。</div>
+<h3>甲6. 浏览器直接下载进去（4 分钟）</h3>
+<ol><li>火狐：右上角菜单 → 设置 → 常规 → “下载”，把保存位置改成 V 盘。</li><li>用火狐随便下载一个小文件，比如 WinFsp 发布页上的那个安装包。下完就行，不用打开。</li><li>看小窗口，等一分钟多一点。</li></ol>
+<div class="ok"><b>对：</b>能选到 V 盘；文件先显示“刚下好，等着上锁”，大约一分钟后自己变成“已上锁”。</div>
+<p>还有时间的话，用谷歌也做一遍：右上角菜单 → 设置 → 下载内容 → 位置 → 更改。</p>
+<h3>甲7. 忘在那里会不会回来（可以一边喝水一边做，4 分钟）</h3>
+<p>选中文件点 <b class="k">取出</b>，选好位置，停在“请输入密钥”的画面上，<b>别碰鼠标和键盘</b>。</p>
+<div class="ok"><b>对：</b>3 分钟多一点以后，自己回到平常的桌面。</div>
+
+<h2>乙、自动测试和重启（30 分钟）</h2>
+<h3>乙1. 退回快照（3 分钟）</h3>
+<p>自动测试只肯在“全新、还没配过钥匙”的保险柜上跑，所以要先退回去。把虚拟机关机，在“快照”里选中 <code>准备好了</code>，点“恢复（Restore）”。问要不要给现在的状态也拍一个时，不用拍。然后开机。</p>
+<p class="soft">退回以后，刚才存的文件和密钥都没了，这是对的。甲里拍的照片在手机上，不受影响。</p>
+<h3>乙2. 安装测试版（2 分钟）</h3>
+<p>打开“文件夹保险柜 → 虚拟机测试”，双击 <b class="k">1-安装测试版</b>，像甲1那样装好。装好后点 <b class="k">以后再说</b>，<b>不要自己配钥匙</b>，自动测试会用它自己的。</p>
+<div class="ok"><b>对：</b>窗口里有红字“这是自动测试模式，只能用在虚拟机里，不能放真文件。”，最后出现“装好了”。</div>
+<h3>乙3. 自动测试（大约 15 分钟）</h3>
+<ol><li>双击 <b class="k">2-自动测试</b>，弹窗点 <b class="k">是</b>。会出现一个黑色窗口，一行一行地写结果。</li><li>测的时候火狐和谷歌会自己打开、关掉，这是正常的。<b>别碰虚拟机的鼠标键盘</b>，也别关窗口。</li><li>出现“按回车关掉这个窗口。”就是跑完了。</li></ol>
+<div class="ok"><b>对：</b>最后一行写着“没过 0”。写“跳过”的不算没过，比如虚拟机没开安全启动。</div><div class="no"><b>不对：</b>有带“没过 ←←←”的行，或者 10 分钟都没有新的一行。</div>
+<h3>乙4. 连续重启 3 次（大约 10 分钟）</h3>
+<ol><li>双击 <b class="k">4-连续重启3次</b>。10 秒后虚拟机会自己重启，一共 3 次。</li><li>停在登录画面时<b>不用登录</b>，它在后面照样测。每次开机后要等大约半分钟，才会再重启。</li><li>停在登录画面 5 分钟都没再重启，就是跑完了，这时再登录。</li><li>打开桌面的“保险柜测试报告.txt”，看最下面。</li></ol>
+<div class="ok"><b>对：</b>最后一行写着“重启 3 次，V 盘没回来 0 次”。</div><div class="no"><b>不对：</b>数字不是 0，或者没有这一行。</div>
+<h3>有空再做</h3>
+<ul><li><b class="k">3-火狐暂停续传</b>，大约 5 分钟：照黑窗口里的话，在火狐里点“暂停”，等它重开后再点“继续”。</li><li><b class="k">5-折磨测试15分钟</b>，大约 20 分钟：不用管它，跑完看有没有“没过”。外面的真电脑空间不够 30 GB 就别做。</li></ul>
+
+<h2>出事了怎么办</h2>
+<table><tr><th>情况</th><th>怎么办</th></tr>
+<tr><td>蓝屏</td><td>马上拍照，要拍到最下面的“停止代码”。它会自己重启。记下当时在做哪一步，再看看 <code>C:\Windows\Minidump</code> 里有没有新文件，有就一起发回来。蓝屏过一次就不用再往下测了，这是最重要的发现</td></tr>
+<tr><td>停在深蓝色的画面回不来</td><td>先等 3 分钟（配新钥匙的画面是 30 分钟）。还不行，用虚拟机窗口的菜单“热键 → 键盘（Input → Keyboard）”送出 Ctrl + Alt + Del，点“注销”再登录</td></tr>
+<tr><td>黑窗口 10 分钟没动静</td><td>拍下整个黑窗口，关掉它，接着做下一步，在结果里写明卡在哪一行</td></tr>
+<tr><td>虚拟机一直重启停不下来</td><td>登录后按 <b class="k">Win + R</b>，输入 <code>shutdown /a</code>，回车。还停不下来就退回快照</td></tr>
+<tr><td>V 盘不见了</td><td>等一分钟看它回不回来，把等了多久写下来</td></tr>
+<tr><td>整台虚拟机死住</td><td>拍照，退回快照。写下当时在做什么</td></tr></table>
+
+<h2>交结果</h2>
+<p>把下面三样发回给主人。取文件的办法和放进来时一样，拖出来要把“拖放”改成“虚拟机到主机（Guest To Host）”。</p>
+<ol><li>桌面上的 <b>保险柜测试报告.txt</b>。它在虚拟机的“公用桌面”，真正的位置是 <code>C:\Users\Public\Desktop</code>。</li><li>填好的 <b>结果回执.txt</b>。压缩包里“虚拟机测试”文件夹里有一份空的，用记事本填。</li><li>有问题的地方的照片。</li></ol>
+<div class="box"><b>发完再退回快照。</b>退回以后，虚拟机里的报告就没了，所以一定要先取出来。最后把 <code>准备好了</code> 这个快照删掉，能把外面占的空间还回来一些。</div>
+
+<h2>这一小时测不到的</h2>
+<ul><li><b>连续跑 48 小时：</b>一小时放不下。云端最长连续跑过 5 小时，没出问题，但不能算 48 小时。</li><li><b>连续重启 20 次：</b>这里只做 3 次。想做满的话，“虚拟机测试 → 更久的测试”里有，大约一小时。</li><li><b>真的 Telegram：</b>要用主人自己的机器人令牌，不能交给别人，以后由主人自己试。</li><li><b>真电脑上的显卡、硬盘和杀毒软件：</b>虚拟机里看不出来。所以就算这次全部通过，主人在真电脑上的头一周，也只能放不重要的文件。</li></ul>
+<p class="soft">VirtualBox 的菜单按它的官方手册写，括号里是英文版的名字，中文版的叫法可能差一两个字。保险柜的按钮和提示按 1.0.2 版程序里的原文写。</p>
+</main></html>
