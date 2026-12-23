@@ -121,57 +121,80 @@ internal static class Torture
         var expected = new Dictionary<string, (int Seed, long Size)>(); // 名字 → 应有内容。名字里也带着种子和大小，重启后照样能核对
         using var s = new Site(); var nextKill = DateTime.UtcNow.AddMinutes(3); var nextSay = DateTime.UtcNow.AddMinutes(1); var kinds = new[] { true, false }.Where(f => Rig.Exe(f) != null).ToArray();
         if (kinds.Length == 0) r.Skipped("浏览器下载", "两个浏览器都没装，只测存入和取出");
+        var must = new HashSet<string>(); int lost = 0, streak = 0; var oops = new Dictionary<string, int>(); long memTop = 0; int handTop = 0; (long Mem, int Hand)? calmFrom = null, calmTo = null;
+        // 长时间跑时，中间留一大段不去强行结束管家，看它自己会不会越用越胖
+        bool Calm() { var done = 1 - (end - DateTime.UtcNow).TotalHours / hours; return hours >= 2 && done > 0.4 && done < 0.75; }
+        double FreeGb() => new DriveInfo(Path.GetPathRoot(Install.DataDir())!).AvailableFreeSpace / 1e9;
+        void Count(Exception e) { hiccup++; var k = e.GetType().Name + "：" + e.Message.Split('\n')[0].Trim(); if (k.Length > 90) k = k[..90]; oops[k] = oops.GetValueOrDefault(k) + 1; }
+        // 存成功过、又不是我们自己删的，就必须还在
+        void Missing(List<FileRow> now) { var have = now.Where(x => x.State != "trashed").Select(x => x.Name).ToHashSet(); foreach (var n in must.Where(n => !have.Contains(n)).ToList()) { lost++; must.Remove(n); r.Check(false, "文件不见了", n); } }
         string Name(int seed, long size) { var n = $"折磨-{seed}-{size}.bin"; expected[n] = (seed, size); return n; }
+        void Same(FileRow x)
+        {
+            var p = Path.GetFileNameWithoutExtension(x.Name).Split(' ', '(')[0].Split('-'); int sd = int.Parse(p[1]); long sz = long.Parse(p[2]);
+            if (r.FetchSha(x.Id) != Site.Sha(sd, sz)) { broken++; r.Check(false, "文件坏了", x.Name); }
+            if (asked.Contains(x.Name)) arrived.Add(x.Name); verified++;
+        }
         r.Set(new() { ["trashDays"] = 0 }); // 回收站随删随清，不然两天下来会把硬盘塞满
         while (DateTime.UtcNow < end)
         {
             try
             {
-                int seed = rnd.Next(1, int.MaxValue); long size = rnd.Next(6) switch { 0 => rnd.Next(1, 100), 1 => 65536L * rnd.Next(1, 20), 2 => rnd.Next(20_000_000, 200_000_000), _ => rnd.Next(1000, 5_000_000) };
+                int seed = rnd.Next(1, int.MaxValue); long size = rnd.Next(6) switch { 0 => rnd.Next(1, 100), 1 => 65536L * rnd.Next(1, 20), 2 => rnd.Next(20_000_000, 200_000_000), _ => rnd.Next(1000, 5_000_000) }; if (FreeGb() < 15) size = Math.Min(size, 1_000_000);
                 switch (rnd.Next(10))
                 {
                     case <= 3 when kinds.Length > 0:
-                        if (b == null || rnd.Next(25) == 0) { b?.Dispose(); b = null; foxNow = kinds[rnd.Next(kinds.Length)]; b = r.OpenBrowser(foxNow.Value, s); }
+                        if (b == null || rnd.Next(25) == 0) { b?.Dispose(); b = null; foxNow = kinds[rnd.Next(kinds.Length)]; b = r.OpenBrowser(foxNow.Value, s); b.Tidy = true; }
                         var dn = Name(seed, size); b.Download(s.Link(dn, size, seed)); downloads++; asked.Add(dn); Thread.Sleep(rnd.Next(100, 3000)); break;
                     case <= 6:
                     {
                         var data = new byte[Math.Min(size, 20_000_000)]; Site.Fill(seed, 0, data);
-                        using var c = r.Open(); c.Store(Name(seed, data.Length), new MemoryStream(data), DateTime.UtcNow); stores++; break;
+                        using var c = r.Open(); must.Add(c.Store(Name(seed, data.Length), new MemoryStream(data), DateTime.UtcNow)); stores++; break;
                     }
                     default:
                     {
-                        var rows = r.Rows().Where(x => x.State == "sealed" && x.Name.StartsWith("折磨-")).ToList(); if (rows.Count == 0) { Thread.Sleep(500); break; }
-                        var x = rows[rnd.Next(rows.Count)]; var p = Path.GetFileNameWithoutExtension(x.Name).Split(' ')[0].Split('-'); int sd = int.Parse(p[1]); long sz = long.Parse(p[2]);
-                        if (r.FetchSha(x.Id) != Site.Sha(sd, sz)) { broken++; r.Check(false, "文件坏了", x.Name); }
-                        if (asked.Contains(x.Name)) arrived.Add(x.Name); verified++; if (rows.Count > 40) { r.Trash(x.Id); trashed++; }
+                        var all = r.Rows(); Missing(all);
+                        var rows = all.Where(x => x.State == "sealed" && x.Name.StartsWith("折磨-")).ToList(); if (rows.Count == 0) { Thread.Sleep(500); break; }
+                        foreach (var y in rows) must.Add(y.Name);
+                        // 攒多了就多核对几个、核对完删掉，不然几个小时下来会把硬盘塞满
+                        foreach (var x in rows.OrderBy(_ => rnd.Next()).Take(rows.Count > 40 ? 5 : 1))
+                        {
+                            Same(x); if (rows.Count > 40) { must.Remove(x.Name); r.Trash(x.Id); trashed++; }
+                        }
                         break;
                     }
                 }
-                if (DateTime.UtcNow > nextKill)
+                if (DateTime.UtcNow > nextKill && !Calm())
                 {
                     nextKill = DateTime.UtcNow.AddMinutes(hours < 2 ? rnd.Next(1, 4) : rnd.Next(3, 15));
                     using (var p = Process.GetProcessById(Connector.ServicePid(Install.ServiceName)!.Value)) { p.Kill(); p.WaitForExit(5000); }
                     kills++; if (!Rig.Wait(90, () => r.DriveUp && r.Status()["mounted"]!.GetValue<bool>())) r.Check(false, "强行结束后 90 秒内没回来", DateTime.Now.ToString());
                 }
+                streak = 0;
             }
-            catch (Exception e) when (e is VaultException or IOException or InvalidOperationException or System.Net.WebSockets.WebSocketException or ArgumentException or OperationCanceledException)
+            catch (Exception e)
             {
-                // 管家刚被结束时，手头那一下失败是正常的
-                hiccup++; if (e is not VaultException) { try { b?.Dispose(); } catch (Exception) { } b = null; } Thread.Sleep(1000);
+                // 管家刚被结束时，手头那一下失败是正常的；要是一直失败，就不正常
+                Count(e); if (++streak == 120) { r.Check(false, "连着两分钟什么都做不成", e.ToString()); r.Scene("折磨"); break; }
+                if (e is not VaultException) { try { b?.Dispose(); } catch (Exception) { } b = null; } Thread.Sleep(1000);
             }
             if (DateTime.UtcNow > nextSay)
             {
-                nextSay = DateTime.UtcNow.AddMinutes(hours < 2 ? 4 : 30);
-                r.Say($"  {DateTime.Now:MM-dd HH:mm}　下载 {downloads}　存入 {stores}　核对 {verified}　坏 {broken}　结束管家 {kills} 次　当时失败重来 {hiccup}　还剩 {(end - DateTime.UtcNow).TotalHours:0.0} 小时");
+                nextSay = DateTime.UtcNow.AddMinutes(hours < 2 ? 4 : hours < 10 ? 10 : 30); long mem = 0; int hand = 0;
+                try { using var p = Process.GetProcessById(Connector.ServicePid(Install.ServiceName)!.Value); mem = p.PrivateMemorySize64 / 1_000_000; hand = p.HandleCount; } catch (Exception) { }
+                memTop = Math.Max(memTop, mem); handTop = Math.Max(handTop, hand); if (Calm() && mem > 0) { calmFrom ??= (mem, hand); calmTo = (mem, hand); }
+                r.Say($"  {DateTime.Now:MM-dd HH:mm}　下载 {downloads}　存入 {stores}　核对 {verified}　坏 {broken}　结束管家 {kills} 次　当时失败重来 {hiccup}　管家占内存 {mem} MB、句柄 {hand}　硬盘剩 {FreeGb():0} GB　还剩 {(end - DateTime.UtcNow).TotalHours:0.0} 小时");
             }
         }
         b?.Dispose(); r.Set(new() { ["trashDays"] = 30 });
         r.Say("  时间到，把留下的全部核对一遍……"); Thread.Sleep(15_000);
-        foreach (var x in r.Rows().Where(x => x.State == "sealed" && x.Name.StartsWith("折磨-")))
-        {
-            var p = Path.GetFileNameWithoutExtension(x.Name).Split(' ')[0].Split('-'); if (r.FetchSha(x.Id) != Site.Sha(int.Parse(p[1]), long.Parse(p[2]))) { broken++; r.Check(false, "文件坏了", x.Name); }
-            if (asked.Contains(x.Name)) arrived.Add(x.Name); verified++;
-        }
+        var left = r.Rows(); Missing(left);
+        foreach (var x in left.Where(x => x.State == "sealed" && x.Name.StartsWith("折磨-")))
+            for (int t = 0; ; t++) try { Same(x); break; } catch (Exception e) when (t < 5) { Count(e); Thread.Sleep(2000); }
+        r.Say($"  一共：跑了 {(DateTime.Now - began).TotalHours:0.00} 小时，下载 {downloads}，存入 {stores}，核对 {verified}，删除 {trashed}，结束管家 {kills} 次");
+        r.Check(lost == 0, "存好的文件一个没少");
+        if (calmFrom is { } f0 && calmTo is { } f1) r.Check(f1.Mem < f0.Mem * 2 + 200 && f1.Hand < f0.Hand * 2 + 500, "管家长时间不重启，也没有越用越胖", $"内存 {f0.Mem} → {f1.Mem} MB，句柄 {f0.Hand} → {f1.Hand}");
+        r.Say($"  管家最多占过 {memTop} MB 内存、{handTop} 个句柄"); if (oops.Count > 0) r.Say("  当时失败、后来重做的有：\r\n" + string.Join("\r\n", oops.OrderByDescending(x => x.Value).Take(12).Select(x => $"    {x.Value} 次　{x.Key}")));
         if (kinds.Length > 0) r.Check(arrived.Count >= Math.Min(5, downloads / 10), "浏览器下载的也在里面，并且核对过内容", $"下了 {downloads} 个，抽到并核对了 {arrived.Count} 个；中途被强行打断的不算坏");
         r.Check(broken == 0, "文件 0 损坏", $"核对了 {verified} 次"); r.Check(kills > 0, "中途强行结束过管家", kills + " 次");
         var dumps = new[] { Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Minidump") }.Where(Directory.Exists).SelectMany(d => Directory.GetFiles(d)).Append(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "MEMORY.DMP")).Where(f => File.Exists(f) && File.GetLastWriteTime(f) > began).ToList();

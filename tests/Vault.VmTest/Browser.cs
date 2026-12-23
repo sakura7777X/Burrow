@@ -17,6 +17,9 @@ internal sealed class Browser : IDisposable
     private int _id;
     private string _target = ""; // 谷歌：会话号；火狐：网页号
 
+    private string _profile = "";
+    /// <summary>关掉时把临时用户资料也删掉。暂停续传要重开同一份，就不删。</summary>
+    public bool Tidy;
     private Browser(bool fox, Process p) { Fox = fox; _p = p; }
 
     public static Browser Start(bool fox, string exe, string profile, string downloadDir, string firstPage)
@@ -45,7 +48,7 @@ internal sealed class Browser : IDisposable
             if (!File.Exists(pref)) File.WriteAllText(pref, $"{{\"download\":{{\"default_directory\":{js(downloadDir)},\"prompt_for_download\":false,\"directory_upgrade\":true}},\"safebrowsing\":{{\"enabled\":false}},\"profile\":{{\"default_content_setting_values\":{{\"automatic_downloads\":1}}}}}}");
             args = [$"--user-data-dir={profile}", $"--remote-debugging-port={port}", "--no-first-run", "--no-default-browser-check", "--do-not-de-elevate", "--disable-search-engine-choice-screen", "--no-proxy-server", .. Extra, firstPage];
         }
-        var b = new Browser(fox, Process.Start(new ProcessStartInfo(exe, args) { UseShellExecute = false, RedirectStandardError = true, RedirectStandardOutput = true })!);
+        var b = new Browser(fox, Process.Start(new ProcessStartInfo(exe, args) { UseShellExecute = false, RedirectStandardError = true, RedirectStandardOutput = true })!) { _profile = profile };
         b._p.OutputDataReceived += (_, _) => { }; b._p.ErrorDataReceived += (_, _) => { }; b._p.BeginErrorReadLine(); b._p.BeginOutputReadLine();
         try { b.Attach(port, firstPage).GetAwaiter().GetResult(); return b; }
         catch { b.Dispose(); throw; }
@@ -175,5 +178,6 @@ internal sealed class Browser : IDisposable
         try { if (_fox != null) Send("browser.close", []).Wait(5000); else if (_ws.State == WebSocketState.Open) Send("Browser.close", []).Wait(5000); } catch (Exception) { }
         try { if (!_p.WaitForExit(8000)) _p.Kill(entireProcessTree: true); } catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception) { }
         _ws.Dispose(); _fox?.Dispose(); _p.Dispose();
+        for (int i = 0; Tidy && i < 5; i++) try { Directory.Delete(_profile, true); break; } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Thread.Sleep(500); }
     }
 }

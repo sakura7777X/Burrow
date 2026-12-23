@@ -1,0 +1,41 @@
+# 长时间折磨测试。只在手动点运行，或者推到 long-run 分支时才跑；平时改代码不会触发，也不会被打断。
+name: 长时间折磨
+on:
+  workflow_dispatch:
+    inputs:
+      hours: { description: 跑几个小时（最多 5）, default: '5' }
+  push: { branches: [long-run] }
+permissions: { contents: read }
+jobs:
+  torture:
+    runs-on: windows-2025
+    timeout-minutes: 358
+    defaults: { run: { shell: pwsh } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 10.0.x }
+      - name: 装官方 WinFsp（先核对签名）
+        run: |
+          Invoke-WebRequest https://github.com/winfsp/winfsp/releases/download/v2.2/winfsp-2.2.26323.msi -OutFile winfsp.msi
+          $s = Get-AuthenticodeSignature winfsp.msi
+          if ($s.Status -ne 'Valid') { throw "签名不对：$($s.Status)" }
+          $p = Start-Process msiexec -ArgumentList '/i','winfsp.msi','/qn' -Wait -PassThru
+          if ($p.ExitCode -notin 0,3010) { throw "WinFsp 没装上：$($p.ExitCode)" }
+      - name: 编译并装测试版
+        run: |
+          [Console]::OutputEncoding = [Text.Encoding]::UTF8
+          bash scripts/publish.sh out/app
+          if ($LASTEXITCODE) { throw '编译没过' }
+          $p = Start-Process out/app/Setup.exe -ArgumentList '/quiet','/test-machine' -Wait -PassThru
+          Get-Content "$env:TEMP/FolderVault-安装记录.txt" -Encoding utf8
+          if ($p.ExitCode) { throw '没装上' }
+      - name: 折磨
+        run: ./scripts/ci-run.ps1 -What '--torture ${{ inputs.hours || '5' }}' -Minutes 335
+      - name: 事件日志
+        if: ${{ !cancelled() }}
+        timeout-minutes: 3
+        run: |
+          [Console]::OutputEncoding = [Text.Encoding]::UTF8
+          Get-WinEvent -FilterHashtable @{LogName='Application'; StartTime=(Get-Date).AddHours(-7)} -MaxEvents 3000 -ErrorAction SilentlyContinue | Where-Object { $_.Message -match 'FolderVault|VaultVmTest' } | Select-Object -First 30 | ForEach-Object { "--- $($_.TimeCreated) $($_.ProviderName)"; $_.Message.Substring(0, [Math]::Min(1500, $_.Message.Length)) }
+          Get-WinEvent -FilterHashtable @{LogName='System'; Level=1,2; StartTime=(Get-Date).AddHours(-7)} -MaxEvents 40 -ErrorAction SilentlyContinue | ForEach-Object { "--- $($_.TimeCreated) $($_.ProviderName) $($_.Message)" }
