@@ -78,7 +78,7 @@ internal static class Checks
         var f = $"{r.Drive}\\{Bait}";
         void No(string what, Action a) { string e = "居然成功了"; bool ok = false; try { a(); } catch (UnauthorizedAccessException) { ok = true; e = "拒绝访问"; } catch (Exception x) { e = x.GetType().Name + "：" + x.Message; } r.Check(ok, what + "，Windows 回答的正是“拒绝访问”", ok ? null : e); }
         No("看 V 盘里有哪些文件", () => Directory.GetFiles(r.Drive + "\\")); No("读", () => File.OpenRead(f).Dispose()); No("写", () => File.OpenWrite(f).Dispose()); No("覆盖", () => File.WriteAllText(f, "x")); No("删", () => File.Delete(f));
-        No("改名", () => File.Move(f, $"{r.Drive}\\b.txt")); No("新建", () => File.WriteAllText($"{r.Drive}\\n.txt", "x")); No("关掉就删", () => new FileStream(f, FileMode.Open, FileAccess.Read, FileShare.Delete, 1, FileOptions.DeleteOnClose).Dispose());
+        No("改名", () => Rig.RawMove(f, $"{r.Drive}\\b.txt")); No("新建", () => File.WriteAllText($"{r.Drive}\\n.txt", "x")); No("关掉就删", () => new FileStream(f, FileMode.Open, FileAccess.Read, FileShare.Delete, 1, FileOptions.DeleteOnClose).Dispose());
         No("改时间", () => File.SetLastWriteTimeUtc(f, DateTime.UtcNow)); No("用强行备份权限读", () => { try { Rig.ForceRead(f, 100); } catch (IOException e) when (e.Message.EndsWith("5")) { throw new UnauthorizedAccessException(); } });
     }
 

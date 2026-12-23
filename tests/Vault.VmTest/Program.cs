@@ -117,7 +117,7 @@ internal static class Torture
     public static void Go(Rig r, double hours) => r.Section($"折磨测试 {hours} 小时", () =>
     {
         var end = DateTime.UtcNow.AddHours(hours); var rnd = new Random(); var began = DateTime.Now;
-        int kills = 0, stores = 0, downloads = 0, verified = 0, trashed = 0, broken = 0, hiccup = 0; bool? foxNow = null; Browser? b = null;
+        var asked = new HashSet<string>(); var arrived = new HashSet<string>(); int kills = 0, stores = 0, downloads = 0, verified = 0, trashed = 0, broken = 0, hiccup = 0; bool? foxNow = null; Browser? b = null;
         var expected = new Dictionary<string, (int Seed, long Size)>(); // 名字 → 应有内容。名字里也带着种子和大小，重启后照样能核对
         using var s = new Site(); var nextKill = DateTime.UtcNow.AddMinutes(3); var nextSay = DateTime.UtcNow.AddMinutes(1); var kinds = new[] { true, false }.Where(f => Rig.Exe(f) != null).ToArray();
         if (kinds.Length == 0) r.Skipped("浏览器下载", "两个浏览器都没装，只测存入和取出");
@@ -132,7 +132,7 @@ internal static class Torture
                 {
                     case <= 3 when kinds.Length > 0:
                         if (b == null || rnd.Next(25) == 0) { b?.Dispose(); b = null; foxNow = kinds[rnd.Next(kinds.Length)]; b = r.OpenBrowser(foxNow.Value, s); }
-                        b.Download(s.Link(Name(seed, size), size, seed)); downloads++; Thread.Sleep(rnd.Next(100, 3000)); break;
+                        var dn = Name(seed, size); b.Download(s.Link(dn, size, seed)); downloads++; asked.Add(dn); Thread.Sleep(rnd.Next(100, 3000)); break;
                     case <= 6:
                     {
                         var data = new byte[Math.Min(size, 20_000_000)]; Site.Fill(seed, 0, data);
@@ -143,13 +143,13 @@ internal static class Torture
                         var rows = r.Rows().Where(x => x.State == "sealed" && x.Name.StartsWith("折磨-")).ToList(); if (rows.Count == 0) { Thread.Sleep(500); break; }
                         var x = rows[rnd.Next(rows.Count)]; var p = Path.GetFileNameWithoutExtension(x.Name).Split(' ')[0].Split('-'); int sd = int.Parse(p[1]); long sz = long.Parse(p[2]);
                         if (r.FetchSha(x.Id) != Site.Sha(sd, sz)) { broken++; r.Check(false, "文件坏了", x.Name); }
-                        verified++; if (rows.Count > 40) { r.Trash(x.Id); trashed++; }
+                        if (asked.Contains(x.Name)) arrived.Add(x.Name); verified++; if (rows.Count > 40) { r.Trash(x.Id); trashed++; }
                         break;
                     }
                 }
                 if (DateTime.UtcNow > nextKill)
                 {
-                    nextKill = DateTime.UtcNow.AddMinutes(rnd.Next(3, 15));
+                    nextKill = DateTime.UtcNow.AddMinutes(hours < 2 ? rnd.Next(1, 4) : rnd.Next(3, 15));
                     using (var p = Process.GetProcessById(Connector.ServicePid(Install.ServiceName)!.Value)) { p.Kill(); p.WaitForExit(5000); }
                     kills++; if (!Rig.Wait(90, () => r.DriveUp && r.Status()["mounted"]!.GetValue<bool>())) r.Check(false, "强行结束后 90 秒内没回来", DateTime.Now.ToString());
                 }
@@ -161,7 +161,7 @@ internal static class Torture
             }
             if (DateTime.UtcNow > nextSay)
             {
-                nextSay = DateTime.UtcNow.AddMinutes(30);
+                nextSay = DateTime.UtcNow.AddMinutes(hours < 2 ? 4 : 30);
                 r.Say($"  {DateTime.Now:MM-dd HH:mm}　下载 {downloads}　存入 {stores}　核对 {verified}　坏 {broken}　结束管家 {kills} 次　当时失败重来 {hiccup}　还剩 {(end - DateTime.UtcNow).TotalHours:0.0} 小时");
             }
         }
@@ -170,8 +170,9 @@ internal static class Torture
         foreach (var x in r.Rows().Where(x => x.State == "sealed" && x.Name.StartsWith("折磨-")))
         {
             var p = Path.GetFileNameWithoutExtension(x.Name).Split(' ')[0].Split('-'); if (r.FetchSha(x.Id) != Site.Sha(int.Parse(p[1]), long.Parse(p[2]))) { broken++; r.Check(false, "文件坏了", x.Name); }
-            verified++;
+            if (asked.Contains(x.Name)) arrived.Add(x.Name); verified++;
         }
+        if (kinds.Length > 0) r.Check(arrived.Count >= Math.Min(5, downloads / 10), "浏览器下载的也在里面，并且核对过内容", $"下了 {downloads} 个，抽到并核对了 {arrived.Count} 个；中途被强行打断的不算坏");
         r.Check(broken == 0, "文件 0 损坏", $"核对了 {verified} 次"); r.Check(kills > 0, "中途强行结束过管家", kills + " 次");
         var dumps = new[] { Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Minidump") }.Where(Directory.Exists).SelectMany(d => Directory.GetFiles(d)).Append(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "MEMORY.DMP")).Where(f => File.Exists(f) && File.GetLastWriteTime(f) > began).ToList();
         r.Check(dumps.Count == 0, "蓝屏 0 次", string.Join("、", dumps)); r.Check(DateTime.Now - TimeSpan.FromMilliseconds(Environment.TickCount64) < began, "中途电脑没有自己重启");

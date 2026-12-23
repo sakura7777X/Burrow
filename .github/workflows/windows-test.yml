@@ -31,6 +31,7 @@ jobs:
           Expand-Archive age.zip out/age
           "$PWD\out\age\age" >> $env:GITHUB_PATH
       - name: 规则测试
+        if: ${{ matrix.name == '拦外人' }}
         run: |
           [Console]::OutputEncoding = [Text.Encoding]::UTF8
           dotnet run --project tests/Vault.Tests -c Release

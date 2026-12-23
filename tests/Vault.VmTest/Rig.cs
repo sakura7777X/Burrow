@@ -118,6 +118,9 @@ internal sealed class Rig
         FindClose(h);
         return [.. l];
     }
+    /// <summary>直接叫系统改名（.NET 自己的改名会先问“在不在”，问不到就不试了，测不出真相）。</summary>
+    public static void RawMove(string a, string b) { if (!MoveFileExW(a, b, 1)) { int e = Marshal.GetLastPInvokeError(); throw e == 5 ? new UnauthorizedAccessException() : new IOException("错误 " + e); } }
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] private static extern bool MoveFileExW(string a, string b, int f);
     private static void EnableBackup()
     {
         OpenProcessToken(Process.GetCurrentProcess().Handle, 0x28, out var t);
