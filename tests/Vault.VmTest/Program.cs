@@ -72,7 +72,7 @@ internal static class Program
         var steps = new (int No, Action Do)[]
         {
             (1, () => Checks.Machine(r)), (2, () => Checks.PutBait(r)), (3, () => Checks.Outsiders(r)), (4, () => Checks.Fakes(r)), (5, () => Checks.Share(r)), (6, () => Checks.VaultIsNoise(r)), (7, () => Checks.WrongKey(r)),
-            (8, () => { using var s = new Site(); Checks.OneBrowser(r, true, s, big); Checks.OneBrowser(r, false, s, big); }), (9, () => Checks.NoTelegram(r)), (10, () => Checks.KillService(r)),
+            (8, () => { using var s = new Site(); Checks.OneBrowser(r, true, s, big); Checks.OneBrowser(r, false, s, big); }), (9, () => Checks.NoTelegram(r)), (10, () => Checks.KillService(r)), (11, () => Checks.Pause(r)),
         };
         foreach (var (no, act) in steps) if (only == null || only.Contains(no)) act();
         Checks.ByHand(r);

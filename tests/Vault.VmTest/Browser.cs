@@ -20,6 +20,8 @@ internal sealed class Browser : IDisposable
     private string _profile = "";
     /// <summary>关掉时把临时用户资料也删掉。暂停续传要重开同一份，就不删。</summary>
     public bool Tidy;
+    /// <summary>不打招呼直接结束，像浏览器崩溃或断电那样。</summary>
+    public void Crash() { try { _p.Kill(entireProcessTree: true); _p.WaitForExit(8000); } catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception) { } }
     private Browser(bool fox, Process p) { Fox = fox; _p = p; }
 
     public static Browser Start(bool fox, string exe, string profile, string downloadDir, string firstPage)
@@ -152,6 +154,28 @@ internal sealed class Browser : IDisposable
         return c["exceptionDetails"] is { } x ? "出错：" + (x["exception"]?["description"] ?? x["text"]) : c["result"]!["value"]?.ToString() ?? "";
     }
 
+    /// <summary>打开谷歌自己的“下载内容”页，按“暂停”或“继续”按钮。返回按钮原来的名字；没有这个按钮返回空。只用于谷歌。</summary>
+    public string PauseOrResume(bool resume)
+    {
+        var t = Send("Target.createTarget", new() { ["url"] = "chrome://downloads" }).GetAwaiter().GetResult()["targetId"]!.GetValue<string>();
+        var old = _target;
+        try
+        {
+            _target = Send("Target.attachToTarget", new() { ["targetId"] = t, ["flatten"] = true }).GetAwaiter().GetResult()["sessionId"]!.GetValue<string>();
+            var want = resume ? "^(resume|retry|继续|恢复|重试)" : "^(pause|暂停)";
+            for (int i = 0; i < 20; i++)
+            {
+                // 按钮藏在一层层“影子”里，逐层找；只认按钮上的字
+                var r = Eval($"(()=>{{const out=[];const walk=n=>{{for(const e of n.querySelectorAll('*')){{if(e.shadowRoot)walk(e.shadowRoot);if(/BUTTON/.test(e.tagName)&&e.getClientRects().length)out.push(e)}}}};walk(document);const b=out.find(e=>/{want}/i.test((e.textContent.trim()||e.title||e.getAttribute('aria-label')||'')));const m=out.find(e=>/^(more actions|更多)/i.test(e.title||e.getAttribute('aria-label')||''));if(!b&&m)m.click();if(b){{const n=b.textContent.trim()||b.title||b.getAttribute('aria-label');b.click();return n}}return '?'+out.map(e=>(e.textContent.trim()||e.title||e.getAttribute('aria-label')||e.id)).join('|')}})()");
+                if (!r.StartsWith('?')) return r;
+                LastButtons = r; Thread.Sleep(500);
+            }
+            return "";
+        }
+        finally { _target = old; try { Send("Target.closeTarget", new() { ["targetId"] = t }).GetAwaiter().GetResult(); } catch (Exception) { } }
+    }
+    public string LastButtons = "";
+
     /// <summary>在网页上选中这个文件，真的上传给本机小网站。返回 "ok" 或出错原因。</summary>
     public string Upload(string path, string tag)
     {
@@ -175,7 +199,7 @@ internal sealed class Browser : IDisposable
     /// <summary>只结束自己打开的这一个浏览器，不动用户原来开着的。</summary>
     public void Dispose()
     {
-        try { if (_fox != null) Send("browser.close", []).Wait(5000); else if (_ws.State == WebSocketState.Open) Send("Browser.close", []).Wait(5000); } catch (Exception) { }
+        try { if (_p.HasExited) { } else if (_fox != null) Send("browser.close", []).Wait(5000); else if (_ws.State == WebSocketState.Open) Send("Browser.close", []).Wait(5000); } catch (Exception) { }
         try { if (!_p.WaitForExit(8000)) _p.Kill(entireProcessTree: true); } catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception) { }
         _ws.Dispose(); _fox?.Dispose(); _p.Dispose();
         for (int i = 0; Tidy && i < 5; i++) try { Directory.Delete(_profile, true); break; } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Thread.Sleep(500); }
