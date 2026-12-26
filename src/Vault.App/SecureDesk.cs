@@ -10,7 +10,8 @@ namespace Vault.App;
 /// 过去容易，回来要紧：万一回不来，人就困在一张空桌面上。所以“回来”有三道保险：
 /// 一、窗口一关，另一条线立刻切回，不等窗口收拾完（输入法等东西可能让收拾卡住）；
 /// 二、切换前先请一个独立的小帮手进程在旁边盯着，窗口关了、程序卡死或崩溃，它都会把桌面切回来；
-/// 三、每次都核对屏幕上真的是原来那张桌面。核对不上就记下来，下次先问要不要改在普通桌面上输。
+/// 三、每次都核对屏幕上真的是原来那张桌面，还要等你又点了小窗口，才算真的回来（系统说回来了、眼睛却看不见，也算没回来）。
+///     没等到就留着记号，下次先问要不要改在普通桌面上输。
 /// </summary>
 internal static class SecureDesk
 {
@@ -18,7 +19,7 @@ internal static class SecureDesk
     private static readonly string Home = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FolderVault");
     private static string AwayMark => Path.Combine(Home, "桌面还没回来.txt");
 
-    /// <summary>上一次切过去以后，没有核对到桌面回来。</summary>
+    /// <summary>上一次切过去以后，没有等到人回来接着用。</summary>
     public static bool LastTimeStuck => File.Exists(AwayMark);
     public static void ForgetStuck() { try { File.Delete(AwayMark); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } }
 
@@ -67,13 +68,23 @@ internal static class SecureDesk
             t.Start();
             back.WaitOne();
             bool ok = !shown || BringBack(old, home, TimeSpan.FromSeconds(12));
-            if (ok) ForgetStuck();
+            if (ok) Application.AddMessageFilter(new Touched());
             // 窗口还没收拾完就不等了，留给它自己慢慢收；桌面的把手也留着，等它收完再关
             if (t.Join(3000)) { CloseDesktop(desk); CloseDesktop(old); } else Note("窗口 3 秒还没收拾完，先不等它");
             if (error != null) throw new InvalidOperationException("输密钥的窗口出错：" + error.Message, error);
             return shown;
         }
         finally { One.Release(); }
+    }
+
+    /// <summary>你又在小窗口里点了一下或按了键，说明真的看得见桌面了，把记号擦掉。</summary>
+    private sealed class Touched : IMessageFilter
+    {
+        public bool PreFilterMessage(ref Message m)
+        {
+            if (m.Msg is 0x0100 or 0x0104 or 0x0201 or 0x0204 or 0x00A1) { ForgetStuck(); Application.RemoveMessageFilter(this); }
+            return false;
+        }
     }
 
     private static bool IsSet(EventWaitHandle e) { try { return e.WaitOne(0); } catch (ObjectDisposedException) { return true; } }
@@ -134,7 +145,7 @@ internal static class SecureDesk
         while (w.Elapsed < TimeSpan.FromMinutes(10))
         {
             var now = Current();
-            if (now == home) { if (tries > 0) { Note($"小帮手：切回来了，试了 {tries} 次"); RedrawWindow(IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, 0x0001 | 0x0004 | 0x0080); ForgetStuck(); } return; }
+            if (now == home) { if (tries > 0) { Note($"小帮手：切回来了，试了 {tries} 次"); RedrawWindow(IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, 0x0001 | 0x0004 | 0x0080); } return; }
             bool k = SwitchDesktop(old); if (++tries <= 3) Note($"小帮手：屏幕上是「{now}」，去切：{k} {Marshal.GetLastWin32Error()}");
             Thread.Sleep(300);
         }
@@ -143,7 +154,7 @@ internal static class SecureDesk
 
     // ───────────── 记录 ─────────────
 
-    private static void MarkAway() { try { Directory.CreateDirectory(Home); File.WriteAllText(AwayMark, "正在输密钥的画面上。看到这个文件，说明上一次没有核对到桌面回来。"); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } }
+    private static void MarkAway() { try { Directory.CreateDirectory(Home); File.WriteAllText(AwayMark, "正在输密钥的画面上。看到这个文件，说明输完以后还没有人再点过小窗口。"); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } }
 
     /// <summary>记下每次“过去、回来”走到哪一步，出毛病时好查。只记步骤和时间，不记密钥，也不记文件名。</summary>
     internal static void Note(string what)

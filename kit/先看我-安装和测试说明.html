@@ -8,14 +8,14 @@ p{margin:10px 0}ol,ul{padding-left:1.5em;margin:10px 0}li{margin:7px 0}b.k{backg
 .stop{background:var(--redpale);border-radius:10px;padding:16px 20px;margin:20px 0}.stop b{color:var(--red)}.box{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:14px 20px;margin:18px 0}
 img{max-width:100%;border:1px solid var(--line);border-radius:8px;margin:12px 0 2px;display:block}figcaption,.soft{color:var(--soft);font-size:16px}figure{margin:16px 0}table{border-collapse:collapse;width:100%;margin:14px 0;font-size:17px}td,th{border-bottom:1px solid var(--line);text-align:left;padding:9px 10px 9px 0;vertical-align:top}th{color:var(--soft);font-weight:600}a{color:var(--blue)}nav a{display:block;padding:3px 0}code{font-family:Consolas,monospace;font-size:.95em}
 </style><main>
-<h1>文件夹保险柜</h1><p class="soft">安装和测试说明 · 第 1.0.2 版</p>
+<h1>文件夹保险柜</h1><p class="soft">安装和测试说明 · 第 1.0.3 版</p>
 <p>它在电脑里做出一个 V 盘，像一个只收不给的投信口。火狐和谷歌能往里放文件，别的程序打不开。放进去的文件过一分钟自动上锁，只有你手里那把 64 位的钥匙能打开。</p>
 <div class="stop"><b>先别放真文件。</b><br>主要功能已经在云端的 Windows 上真的跑过，都通过了。但还没有连续跑过 48 小时，也没有在 Windows 11 真电脑上用过。装到真电脑后，先放一周不重要的文件，没出问题再放真的。</div>
 <div class="stop"><b>钥匙丢了，文件就永远打不开。</b><br>电脑里不留底，没有“忘记密码”，做它的人也救不回来。这一版也没有备份功能，金库里的文件被删掉或硬盘坏了，同样找不回来。</div>
 <nav class="box"><b>目录</b><a href="#vm">一、在虚拟机里先试（有地方再做）</a><a href="#real">二、装到真电脑</a><a href="#key">三、配钥匙</a><a href="#use">四、平时怎么用</a><a href="#tg">五、接上 Telegram（可以不做）</a><a href="#out">六、把文件都取出来，再卸载</a><a href="#help">七、出了问题怎么办</a><a href="#limit">八、它挡不住什么</a></nav>
 
 <h2 id="vm">一、在虚拟机里先试（有地方再做）</h2>
-<p>已经有 Windows 11 虚拟机的，里面空出 20 GB 就够；从头新建一台，要给它约 80 GB。如果是别人帮忙测，请把另外那份“一小时测试说明”给对方。没地方可以跳过这一步，但装到真电脑后，更要只放不重要的文件。</p>
+<p>已经有 Windows 11 虚拟机的，里面空出 20 GB 就够；从头新建一台，要给它约 80 GB。如果是别人帮忙测，请把“虚拟机测试”文件夹里的说明给对方。没地方可以跳过这一步，但装到真电脑后，更要只放不重要的文件。</p>
 <p>虚拟机就是“电脑里的电脑”。在里面怎么折腾，都伤不到外面的真电脑。如果你不会弄，可以让 agent 在你的电脑上帮你建。</p>
 <h3>准备</h3>
 <ol><li>准备一台 Windows 11 的虚拟机，VirtualBox 或 Hyper-V 都行，C 盘至少空 20 GB。开始之前先拍一个“快照”，测坏了能一下退回来。</li>
@@ -73,6 +73,7 @@ img{max-width:100%;border:1px solid var(--line);border-radius:8px;margin:12px 0 
 <table><tr><th>情况</th><th>怎么办</th></tr>
 <tr><td>V 盘不见了</td><td>先等一分钟，它会自己回来。还不行就重启电脑。V 盘不见的时候，文件都锁着，不会丢。</td></tr>
 <tr><td>屏幕停在输密钥那里</td><td>等 3 分钟会自动回去（第一次抄新密钥时是 30 分钟）。急的话按 <b class="k">Ctrl + Alt + Del</b>，注销再登录。</td></tr>
+<tr><td>输完密钥，屏幕停在一片空白上</td><td>等一分钟，小帮手会一直试着切回来。还不行就按 <b class="k">Ctrl + Alt + Del</b>，注销再登录，密钥和文件都不受影响。下次它会先问你要不要改在普通桌面上输。</td></tr>
 <tr><td>保险柜彻底打不开了</td><td>用“钥匙工具”：点右键选“以管理员身份运行”，选 1，输密钥，它不靠保险柜也能把文件取出来。所以请把压缩包留一份。</td></tr>
 <tr><td>说“投信口被换过”</td><td>如果不是你自己重装的，先别往里放东西，去查电脑有没有中毒。</td></tr>
 <tr><td>说密钥不对</td><td>照着纸一位一位核对，最常看错的是 b 和 6、1 和 7。</td></tr>

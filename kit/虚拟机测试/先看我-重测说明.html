@@ -1,0 +1,55 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>文件夹保险柜：重测说明</title>
+<style>
+:root{--ink:#1d2433;--soft:#5b6578;--line:#dfe3ea;--blue:#1d5fbf;--red:#b3261e;--green:#1f7a3f;--paper:#fff;--ground:#f4f6f9;--pale:#eaf1fc;--redpale:#fdeceb}
+*{box-sizing:border-box}body{margin:0;background:var(--ground);color:var(--ink);font:17px/1.75 "Microsoft YaHei","PingFang SC","Noto Sans CJK SC",sans-serif}
+main{max-width:800px;margin:0 auto;padding:34px 20px 80px}h1{font-size:30px;line-height:1.35;margin:0 0 4px}h2{font-size:24px;margin:46px 0 8px;line-height:1.4}h3{font-size:19px;margin:26px 0 4px}
+p{margin:8px 0}ol,ul{padding-left:1.5em;margin:8px 0}li{margin:6px 0}b.k{background:var(--pale);padding:1px 7px;border-radius:5px;font-weight:600}
+.stop{background:var(--redpale);border-radius:10px;padding:14px 20px;margin:16px 0}.stop b{color:var(--red)}.box{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 20px;margin:16px 0}
+.ok,.no{padding:2px 0 2px 14px;border-left:4px solid var(--green);margin:8px 0}.no{border-color:var(--red)}
+.ok b{color:var(--green)}.no b{color:var(--red)}.soft{color:var(--soft);font-size:15px}table{border-collapse:collapse;width:100%;margin:12px 0;font-size:16px}td,th{border-bottom:1px solid var(--line);text-align:left;padding:8px 10px 8px 0;vertical-align:top}th{color:var(--soft);font-weight:600}a{color:var(--blue)}code{font-family:Consolas,monospace;font-size:.95em}
+@media print{body{background:#fff;font-size:11.5pt;line-height:1.6}main{max-width:none;padding:0}h2{break-after:avoid}h3{break-after:avoid}.ok,.no,.box,.stop,tr{break-inside:avoid}}
+</style><main>
+<h1>文件夹保险柜：重测说明</h1><p class="soft">程序版本 1.0.3 · 只测上次没过的几样 · 大约 40 分钟</p>
+<p>上次测出两个问题：输完密钥，屏幕停在一片深灰色上；重启时一直转圈。新版本改了第一个，也让程序记下重启卡在哪一步。这次请看看好了没有。</p>
+<div class="stop"><b>和上次一样的规矩</b><ol><li>只在 VirtualBox 虚拟机里做。</li><li>只用测试文件和现场配的测试密钥，不放真文件。</li><li>先把新的“文件夹保险柜.zip”复制到虚拟机桌面，再“全部解压缩”。旧的那个文件夹别用了。</li></ol></div>
+
+<h2>一、先看没装保险柜时，重启卡不卡（5～10 分钟）</h2>
+<p>这一步是拿来对比的，很要紧。没有它，就分不清是保险柜的错，还是虚拟机自己的毛病。</p>
+<ol><li>虚拟机关机，在 VirtualBox 的“快照”里选中上次的 <code>准备好了</code>，点“恢复（Restore）”，再开机。这时里面还没有装过保险柜。</li>
+<li>点“开始 → 电源 → 重启”。用手机计时，从点下去到看见登录画面。</li><li>再重启一次，再计时。</li></ol>
+<div class="ok"><b>怎么记：</b>写下两次各用了多久。转圈超过 5 分钟就算卡住，用“控制 → 复位（Machine → Reset）”让它重来，并写“卡住”。</div>
+
+<h2>二、正常安装，看输完密钥回不回得来（15 分钟）</h2>
+<h3>1. 安装和配钥匙</h3>
+<ol><li>把新的 zip 放进虚拟机桌面，全部解压缩，双击 <b class="k">安装</b>，装好后点 <b class="k">打开小窗口</b>。</li>
+<li>点 <b class="k">纸笔准备好了，开始</b>。屏幕变深蓝后，用手机拍下密钥，勾上那个框，点 <b class="k">下一步：重新输一遍</b>，输对，点 <b class="k">确定</b>。</li></ol>
+<div class="ok"><b>对：</b>几秒钟内回到平常的桌面，弹出“密钥设好了，保险柜正式启用。”</div><div class="no"><b>不对：</b>停在深灰色或别的空屏上。先等 1 分钟，再看后面的“还是卡住怎么办”。</div>
+<p>然后打开“记事本”，把这 64 位打进去，不用保存。</p>
+<h3>2. 点“取消”</h3>
+<ol><li>新建一个 <code>测试一.txt</code>，写一句话，存进保险柜。</li><li>选中它，点 <b class="k">取出</b>，选“文档”文件夹。屏幕变深蓝后，点 <b class="k">取消</b>。</li></ol>
+<div class="ok"><b>对：</b>几秒钟内回到平常的桌面。</div>
+<h3>3. 真的取出来</h3>
+<ol><li>在记事本里选中那 64 位，按 <b class="k">Ctrl + C</b>。</li><li>再点 <b class="k">取出</b>，选“文档”，这回点 <b class="k">粘贴</b>，再点 <b class="k">确定</b>。</li><li>等 15 秒，到记事本里按 <b class="k">Ctrl + V</b>。</li><li>打开“文档”里的 <code>测试一.txt</code>。</li></ol>
+<div class="ok"><b>对：</b>回到平常的桌面，弹出“取出来了，放在：”；15 秒后贴不出密钥；文件内容和原来一样。</div>
+<h3>4. 放着不管</h3>
+<p>再点一次 <b class="k">取出</b>，停在输密钥的画面上，3 分钟多一点不碰鼠标键盘。</p>
+<div class="ok"><b>对：</b>自己回到平常的桌面。</div>
+
+<h2>三、装着保险柜，重启卡不卡（5～10 分钟）</h2>
+<ol><li>点“开始 → 电源 → 重启”，计时。做两次。</li><li>每次登录后，打开“此电脑”，看 V 盘在不在。</li></ol>
+<div class="ok"><b>怎么记：</b>写下两次各用了多久、卡没卡住、V 盘在不在。</div>
+
+<h2>四、收集记录，交结果（5 分钟）</h2>
+<ol><li>双击“虚拟机测试”里的 <b class="k">6-收集记录</b>，弹窗点 <b class="k">是</b>。桌面会多出 <b>保险柜记录.txt</b>。它会带上最近的开关机时间、保险柜的日志，还有输密钥时桌面来回的步骤，里面没有密钥。</li>
+<li>填好 <b>结果回执.txt</b>。</li><li>把这两个文件发回来，再退回快照。退回去以后它们就没了，所以一定先取出来。</li></ol>
+
+<h2>五、有空再做：自动测试（10～15 分钟）</h2>
+<ol><li>先把记录发出来，再退回快照 <code>准备好了</code>，重新放入 zip。</li><li>双击 <b class="k">1-安装测试版</b>，装好后点 <b class="k">以后再说</b>，不要自己配钥匙。</li><li>双击 <b class="k">2-自动测试</b>。这次多了一段，屏幕会变深蓝十来次，也会故意装作卡死和崩溃，<b>别动鼠标键盘</b>，也别关窗口。</li><li>跑完把桌面的 <b>保险柜测试报告.txt</b> 发回来。</li></ol>
+
+<h2>还是卡住怎么办</h2>
+<table><tr><th>情况</th><th>怎么办</th></tr>
+<tr><td>输完密钥停在空屏上</td><td>先等 1 分钟，会有个小帮手一直在试着切回来。还不行，按 Ctrl + Alt + Del，点“取消”，再等半分钟。都不行就从那里注销，再登录，然后照样做第四步，记录里会写明卡在哪</td></tr>
+<tr><td>重新登录后再点“取出”，问要不要在普通桌面上输</td><td>这是新加的后备办法。选“是”，把文件取出来，在回执里写明</td></tr>
+<tr><td>重启转圈超过 5 分钟</td><td>用“控制 → 复位（Machine → Reset）”，在回执里写明是哪一次</td></tr>
+<tr><td>蓝屏</td><td>拍下“停止代码”，写明在做哪一步，就不用再往下测了</td></tr></table>
+</main></html>

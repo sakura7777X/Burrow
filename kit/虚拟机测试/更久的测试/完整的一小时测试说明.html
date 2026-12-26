@@ -9,7 +9,7 @@ p{margin:8px 0}ol,ul{padding-left:1.5em;margin:8px 0}li{margin:6px 0}b.k{backgro
 .ok b{color:var(--green)}.no b{color:var(--red)}.soft{color:var(--soft);font-size:15px}table{border-collapse:collapse;width:100%;margin:12px 0;font-size:16px}td,th{border-bottom:1px solid var(--line);text-align:left;padding:8px 10px 8px 0;vertical-align:top}th{color:var(--soft);font-weight:600}a{color:var(--blue)}code{font-family:Consolas,monospace;font-size:.95em}
 @media print{body{background:#fff;font-size:11.5pt;line-height:1.6}main{max-width:none;padding:0}h2{break-after:avoid}h3{break-after:avoid}.ok,.no,.box,.stop,tr{break-inside:avoid}}
 </style><main>
-<h1>文件夹保险柜：虚拟机一小时测试说明</h1><p class="soft">程序版本 1.0.2 · 给来帮忙测试的人 · 不需要懂电脑技术</p>
+<h1>文件夹保险柜：虚拟机一小时测试说明</h1><p class="soft">给来帮忙测试的人 · 不需要懂电脑技术</p>
 <p>“文件夹保险柜”会在 Windows 里做出一个 V 盘。只有火狐和谷歌浏览器能往里放文件，放进去的会自动上锁，要用一把 64 位的密钥才能取出来。</p>
 <p>它在云端的 Windows 服务器上已经自动测过很多遍。你要帮忙看的，是云端看不到的部分：真正的 Windows 11、输密钥的画面，还有重启以后好不好用。</p>
 <div class="stop"><b>三条规矩</b><ol><li>只在 VirtualBox 虚拟机里做，别装到外面的真电脑上。</li><li>只用随手新建的测试文件和测试时现配的密钥，不放任何真文件，也别用主人自己的密钥。</li><li>不用填 Telegram，也别登录任何账号。</li></ol></div>
@@ -98,10 +98,10 @@ p{margin:8px 0}ol,ul{padding-left:1.5em;margin:8px 0}li{margin:6px 0}b.k{backgro
 
 <h2>交结果</h2>
 <p>把下面三样发回给主人。取文件的办法和放进来时一样，拖出来要把“拖放”改成“虚拟机到主机（Guest To Host）”。</p>
-<ol><li>桌面上的 <b>保险柜测试报告.txt</b>。它在虚拟机的“公用桌面”，真正的位置是 <code>C:\Users\Public\Desktop</code>。</li><li>填好的 <b>结果回执.txt</b>。压缩包里“虚拟机测试”文件夹里有一份空的，用记事本填。</li><li>有问题的地方的照片。</li></ol>
+<ol><li>桌面上的 <b>保险柜测试报告.txt</b>。它在虚拟机的“公用桌面”，真正的位置是 <code>C:\Users\Public\Desktop</code>。</li><li>填好的 <b>结果回执.txt</b>。自己新建一个，照着上面的步骤逐条写“对”或“不对”。</li><li>有问题的地方的照片。</li></ol>
 <div class="box"><b>发完再退回快照。</b>退回以后，虚拟机里的报告就没了，所以一定要先取出来。最后把 <code>准备好了</code> 这个快照删掉，能把外面占的空间还回来一些。</div>
 
 <h2>这一小时测不到的</h2>
 <ul><li><b>连续跑 48 小时：</b>一小时放不下。云端最长连续跑过 5 小时，没出问题，但不能算 48 小时。</li><li><b>连续重启 20 次：</b>这里只做 3 次。想做满的话，“虚拟机测试 → 更久的测试”里有，大约一小时。</li><li><b>真的 Telegram：</b>要用主人自己的机器人令牌，不能交给别人，以后由主人自己试。</li><li><b>真电脑上的显卡、硬盘和杀毒软件：</b>虚拟机里看不出来。所以就算这次全部通过，主人在真电脑上的头一周，也只能放不重要的文件。</li></ul>
-<p class="soft">VirtualBox 的菜单按它的官方手册写，括号里是英文版的名字，中文版的叫法可能差一两个字。保险柜的按钮和提示按 1.0.2 版程序里的原文写。</p>
+<p class="soft">VirtualBox 的菜单按它的官方手册写，括号里是英文版的名字，中文版的叫法可能差一两个字。保险柜的按钮和提示按程序里的原文写。</p>
 </main></html>

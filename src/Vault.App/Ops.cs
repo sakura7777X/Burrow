@@ -28,7 +28,7 @@ internal static class Ops
         bool plain = false;
         if (ask && SecureDesk.LastTimeStuck)
         {
-            var w = MessageBox.Show(owner, "上一次输完密钥，桌面没有自己回来。\n\n这次要不要就在普通桌面上输？\n\n选“是”：不切换整个屏幕，肯定回得来，但别的软件更容易偷看到。\n选“否”：再试一次单独的干净桌面。", "文件夹保险柜", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Warning);
+            var w = MessageBox.Show(owner, "上一次输完密钥，好像没有顺利回到桌面。\n\n这次要不要就在普通桌面上输？\n\n选“是”：不切换整个屏幕，肯定回得来，但别的软件更容易偷看到。\n选“否”：再试一次单独的干净桌面。", "文件夹保险柜", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Warning);
             if (w == DialogResult.Cancel) return false;
             if (!(plain = w == DialogResult.Yes)) SecureDesk.ForgetStuck();
         }

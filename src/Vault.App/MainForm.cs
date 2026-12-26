@@ -60,7 +60,7 @@ internal sealed class MainForm : Form
         DragDrop += (_, e) => { if (CanDrop(e) && e.Data!.GetData(DataFormats.FileDrop) is string[] p) BeginInvoke(() => Store(p)); };
         _timer.Tick += (_, _) => Poll();
         Shown += (_, _) => { Poll(); _timer.Start(); if (Ops.IsElevated()) Strip("你是用管理员身份打开的，从文件夹往这里拖文件会没反应。关掉后直接双击打开就好。"); };
-        FormClosing += (_, e) => { if (_working && MessageBox.Show(this, "还有文件没弄完，真的要关吗？", Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) e.Cancel = true; else { _cancel?.Cancel(); _c?.Dispose(); } };
+        FormClosing += (_, e) => { if (_working && MessageBox.Show(this, "还有文件没弄完，真的要关吗？", Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) e.Cancel = true; else { _cancel?.Cancel(); _c?.Dispose(); if (e.CloseReason == CloseReason.UserClosing) SecureDesk.ForgetStuck(); } };
     }
 
     private bool CanDrop(DragEventArgs e) => !_working && _tabs.Visible && e.Data?.GetDataPresent(DataFormats.FileDrop) == true;

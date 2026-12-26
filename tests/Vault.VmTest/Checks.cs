@@ -287,6 +287,11 @@ internal static class Checks
         }
         r.Check(r.LogText(80).Contains("被强行结束过"), "日志里记下了“被强行结束过”");
         r.Check(r.FetchSha(r.Row(Bait)!.Id) == Site.Sha(1, 200_000), "诱饵还在，内容没变");
+        // 正常停下要多久：Windows 关机时只等几秒，停得慢会拖住关机
+        var x = Rig.Run("net.exe", $"stop {Install.ServiceName}", 60); var y = Rig.Run("net.exe", $"start {Install.ServiceName}", 60);
+        r.Check(x.Code == 0 && y.Code == 0 && Rig.Wait(60, () => r.DriveUp && r.Status()["mounted"]!.GetValue<bool>()), "叫它停就停，再开又好了", x.Code == 0 ? "" : x.Out);
+        var line = r.LogText(80).Split('\n').FirstOrDefault(l => l.Contains("管家正常停下")) ?? ""; var ms = System.Text.RegularExpressions.Regex.Match(line, @"一共 (\d+) 毫秒");
+        r.Check(ms.Success && int.Parse(ms.Groups[1].Value) < 4000, "停下来不超过 4 秒，不会拖住关机", line);
     });
 
     /// <summary>
@@ -313,6 +318,7 @@ internal static class Checks
             using (var p = Process.Start(exe, ["--desk-check", Path.Combine(dir, "b.txt"), "crash"])) p.WaitForExit(30_000);
             bool home = Rig.Wait(15, () => Read(w).TrimEnd().EndsWith("Default")); Thread.Sleep(500); r.Check(home && Read(w).Contains("FolderVault-"), "输密钥时程序突然崩溃：小帮手把桌面切回来了", Read(w)); see.Kill();
         }
+        File.Delete(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FolderVault", "桌面还没回来.txt")); // 刚才故意崩溃留下的记号
         if (r.Fail > 0) r.Say("    走到哪一步的记录：\r\n      " + Read(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FolderVault", "桌面来回记录.txt")).Replace("\n", "\n      "));
     });
 

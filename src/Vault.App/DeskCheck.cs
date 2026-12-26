@@ -40,7 +40,7 @@ internal static class DeskCheck
                 if (d != "Default" || !seen || !got.StartsWith("好")) bad++;
                 Say($"{how}：{(d == "Default" ? "对" : "不对")}，屏幕上是「{d}」；{(seen ? "对" : "不对")}，原来的窗口{(seen ? "看得见" : "看不见")}　{Thumb()}");
             }
-            Say($"检查完，不对 {bad} 项");
+            SecureDesk.ForgetStuck(); Say($"检查完，不对 {bad} 项");
             main.Close();
         };
         Application.Run(main);
