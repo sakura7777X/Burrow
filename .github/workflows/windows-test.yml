@@ -67,6 +67,14 @@ jobs:
         timeout-minutes: 3
         shell: powershell
         run: ./scripts/ci-window.ps1
+      - name: 收集记录
+        timeout-minutes: 3
+        if: ${{ !cancelled() && matrix.name == '强行结束' }}
+        run: |
+          [Console]::OutputEncoding = [Text.Encoding]::UTF8
+          '' | & "$env:ProgramFiles/FolderVault/VaultVmTest.exe" --collect
+          $t = Get-Content C:/Users/Public/Desktop/保险柜记录.txt -Encoding utf8; $t | Select-Object -First 14; '……'; $t | Select-Object -Last 90 | Select-Object -First 30
+          if (-not ($t -match '窗口关了') -or -not ($t -match '管家') -or -not ($t -match 'Kernel-General|EventLog')) { throw '记录没收全' }
       - name: 事件日志
         timeout-minutes: 3
         if: ${{ !cancelled() }}
