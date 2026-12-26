@@ -346,17 +346,23 @@ public sealed class Butler : IServiceShell, IDisposable
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Program.Note(e.Message); }
     }
 
-    public void Dispose()
+    public void Dispose() => Stop(false);
+
+    /// <summary>hurry：电脑正在关机。Windows 只给几秒钟，每一步都限时，一定不拖住关机。</summary>
+    public void Stop(bool hurry)
     {
         if (_stop.IsCancellationRequested) return;
+        var w = System.Diagnostics.Stopwatch.StartNew();
         _stop.Cancel();
-        Unmount(); // 先收盘，不留开着的门
-        foreach (var t in _threads) t.Join(3000);
+        // 先收盘，不留开着的门
+        var close = new Thread(Unmount) { IsBackground = true, Name = "收盘" }; close.Start();
+        bool closed = close.Join(hurry ? 2000 : 20_000); long drive = w.ElapsedMilliseconds;
+        foreach (var t in _threads) t.Join(hurry ? (int)Math.Max(0, 3000 - w.ElapsedMilliseconds) : 3000);
         _engine?.Dispose();
-        _log.Event("管家正常停下");
+        _log.Event("管家正常停下", note: $"{(hurry ? "电脑在关机，" : "")}收盘{(closed ? "用了" : "没等到，只等了")} {drive} 毫秒，一共 {w.ElapsedMilliseconds} 毫秒");
         _log.Dispose();
         // 停下前给 Telegram 最后一次机会，最多等 3 秒
-        try { using var last = new CancellationTokenSource(3000); _telegram.StepAsync(last.Token).GetAwaiter().GetResult(); } catch (Exception) { }
+        if (!hurry) try { using var last = new CancellationTokenSource(3000); _telegram.StepAsync(last.Token).GetAwaiter().GetResult(); } catch (Exception) { }
         _telegram.Dispose();
         try { File.Delete(Marker); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
     }

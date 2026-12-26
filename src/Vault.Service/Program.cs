@@ -73,5 +73,5 @@ public sealed class VaultService : ServiceBase
     }
 
     protected override void OnStop() { RequestAdditionalTime(30_000); _butler?.Dispose(); }
-    protected override void OnShutdown() => _butler?.Dispose();
+    protected override void OnShutdown() => _butler?.Stop(hurry: true);
 }

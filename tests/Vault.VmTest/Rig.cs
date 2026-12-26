@@ -79,9 +79,18 @@ internal sealed class Rig
     }
 
     // ── 别的程序 ──
+    /// <summary>Windows 自带的命令行工具按系统自己的老编码说话（中文版是 GBK），照 UTF-8 读会变成乱码。</summary>
+    private static readonly System.Text.Encoding Oem = OemEncoding();
+    private static System.Text.Encoding OemEncoding()
+    {
+        System.Text.Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance);
+        try { return System.Text.Encoding.GetEncoding((int)GetOEMCP()); } catch (Exception e) when (e is ArgumentException or NotSupportedException) { return System.Text.Encoding.UTF8; }
+    }
+    [System.Runtime.InteropServices.DllImport("kernel32.dll")] private static extern uint GetOEMCP();
+
     public static (int Code, string Out) Run(string exe, string args, int seconds = 60)
     {
-        using var p = new Process { StartInfo = new ProcessStartInfo(exe, args) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true, WorkingDirectory = Path.GetTempPath() } };
+        using var p = new Process { StartInfo = new ProcessStartInfo(exe, args) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true, StandardOutputEncoding = Oem, StandardErrorEncoding = Oem, WorkingDirectory = Path.GetTempPath() } };
         var sb = new System.Text.StringBuilder();
         DataReceivedEventHandler add = (_, e) => { if (e.Data != null) lock (sb) sb.AppendLine(e.Data); };
         p.OutputDataReceived += add; p.ErrorDataReceived += add;

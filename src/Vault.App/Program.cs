@@ -7,6 +7,7 @@ internal static class Program
     [STAThread]
     private static void Main(string[] args)
     {
+        if (args.Length > 0 && args[0].StartsWith("--desk-")) { ApplicationConfiguration.Initialize(); if (args[0] == "--desk-back") SecureDesk.HelperMain(args); else DeskCheck.Run(args); return; }
         using var one = new Mutex(true, @"Local\FolderVault.App", out bool first);
         ApplicationConfiguration.Initialize();
         Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);

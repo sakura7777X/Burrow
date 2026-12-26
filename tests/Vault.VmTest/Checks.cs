@@ -132,11 +132,14 @@ internal static class Checks
         r.Skipped("放在火狐位置的假程序", "两个位置都装了火狐");
     });
 
+    /// <summary>“拒绝访问”是 5 号错误。中文写成“系统错误 5。”，英文写成“error 5 has”，所以只认数字，不认旁边有没有空格。</summary>
+    internal static bool AccessDenied(string s) => System.Text.RegularExpressions.Regex.IsMatch(s, @"(?<!\d)5(?!\d)") || s.Contains("拒绝访问") || s.Contains("denied", StringComparison.OrdinalIgnoreCase);
+
     public static void Share(Rig r) => r.Section("5. 从网络共享绕进来", () =>
     {
         var s = Rig.Run("net.exe", $"share FVTEST={r.Drive}\\ /grant:Administrators,FULL");
         r.Say("  （临时开了一个共享：" + s.Out.Trim() + "）");
-        if (s.Code != 0) r.Check(s.Out.Contains(" 5 ") || s.Out.Contains("拒绝"), "想把 V 盘共享出去，Windows 说“拒绝访问”，共享都开不出来", s.Out);
+        if (s.Code != 0) r.Check(AccessDenied(s.Out), "想把 V 盘共享出去，Windows 说“拒绝访问”，共享都开不出来", s.Out);
         try
         {
             foreach (var p in new[] { @"\\localhost\FVTEST\", @"\\127.0.0.1\FVTEST\", $@"\\localhost\{r.Drive[0]}$\" })
@@ -284,6 +287,33 @@ internal static class Checks
         }
         r.Check(r.LogText(80).Contains("被强行结束过"), "日志里记下了“被强行结束过”");
         r.Check(r.FetchSha(r.Row(Bait)!.Id) == Site.Sha(1, 200_000), "诱饵还在，内容没变");
+    });
+
+    /// <summary>
+    /// 输密钥时整个屏幕要切到一张单独的干净桌面，输完再切回来。这里让真正的小窗口程序自己走一遍，另一个程序在旁边看着：
+    /// 屏幕上最后是不是原来那张桌面，原来的窗口是不是真的又看得见。还故意装作卡死、装作崩溃，看小帮手救不救得回来。
+    /// </summary>
+    public static void KeyDesk(Rig r) => r.Section("12. 输密钥的干净桌面：过去和回来（屏幕会变深蓝十来次，别动鼠标键盘）", () =>
+    {
+        var exe = Path.Combine(AppContext.BaseDirectory, "FolderVault.exe"); var dir = Directory.CreateDirectory(Path.Combine(Rig.Home, "desk-" + DateTime.Now.Ticks)).FullName;
+        string Read(string f) { try { using var s = new FileStream(f, FileMode.Open, FileAccess.Read, FileShare.ReadWrite); using var t = new StreamReader(s); return t.ReadToEnd(); } catch (IOException) { return ""; } }
+        var names = new Dictionary<string, string> { ["cancel"] = "点“取消”", ["ok"] = "一个字一个字打密钥，点“确定”", ["paste"] = "粘贴密钥，点“确定”，剪贴板随后清掉", ["idle"] = "没人管，时间到自己关", ["new"] = "配新钥匙的画面，点“先不弄了”", ["fetch"] = "真的取出一个文件", ["hang"] = "装作窗口收拾到一半卡住", ["freeze"] = "装作程序卡死，小帮手来救" };
+        var a = Path.Combine(dir, "a.txt");
+        using (var p = Process.Start(exe, ["--desk-check", a, .. names.Keys]))
+            if (!p.WaitForExit(240_000)) { r.Check(false, "4 分钟还没走完", Read(a)); r.Scene("桌面"); p.Kill(true); }
+        var lines = Read(a).Split('\n').Select(x => x.Trim()).ToArray();
+        foreach (var (k, name) in names)
+        {
+            var mine = lines.Where(x => x.StartsWith(k + "：")).Select(x => x[(k.Length + 1)..]).ToArray();
+            bool ok = mine.Length == 3 && mine[1].Contains("秒，好") && mine[2].StartsWith("对，") && mine[2].Contains("；对，"); r.Check(ok, name + "：回到了原来的桌面，窗口看得见", string.Join("｜", mine.Skip(1)));
+        }
+        var w = Path.Combine(dir, "watch.txt");
+        using (var see = Process.Start(exe, ["--desk-watch", w, Environment.ProcessId.ToString()]))
+        {
+            using (var p = Process.Start(exe, ["--desk-check", Path.Combine(dir, "b.txt"), "crash"])) p.WaitForExit(30_000);
+            bool home = Rig.Wait(15, () => Read(w).TrimEnd().EndsWith("Default")); Thread.Sleep(500); r.Check(home && Read(w).Contains("FolderVault-"), "输密钥时程序突然崩溃：小帮手把桌面切回来了", Read(w)); see.Kill();
+        }
+        if (r.Fail > 0) r.Say("    走到哪一步的记录：\r\n      " + Read(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FolderVault", "桌面来回记录.txt")).Replace("\n", "\n      "));
     });
 
     public static void ByHand(Rig r)

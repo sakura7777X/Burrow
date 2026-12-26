@@ -16,7 +16,7 @@ jobs:
       matrix:
         include:
           - { name: 拦外人, what: '--only 1,2,3,4,5,6,7,9', minutes: 15 }
-          - { name: 强行结束, what: '--only 2,10', minutes: 8 }
+          - { name: 强行结束, what: '--only 2,10,12', minutes: 15 }
           - { name: 浏览器, what: '--only 2,8,11 --big', minutes: 35 }
           - { name: 折磨, what: '--torture 0.25', minutes: 25 }
     defaults: { run: { shell: pwsh } }

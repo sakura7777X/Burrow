@@ -22,11 +22,13 @@ internal class DeskForm : Form
         Load += (_, _) => Bounds = Screen.PrimaryScreen?.Bounds ?? new Rectangle(0, 0, 1024, 768); // 干净桌面上没有任务栏，直接铺满
         Layout += (_, _) => Card.Location = new Point(Math.Max(0, (ClientSize.Width - Card.Width) / 2), Math.Max(0, (ClientSize.Height - Card.Height) / 2));
         Card.SizeChanged += (_, _) => PerformLayout();
-        Shown += (_, _) => { Ui.HideFromCapture(this); Activate(); };
+        Shown += (_, _) => { Ui.HideFromCapture(this); Activate(); TestDrive?.Invoke(this); };
         KeyDown += (_, e) => { if (e.KeyCode == Keys.Escape) { e.Handled = true; OnCancel(); } };
     }
     /// <summary>多少秒没动静就自动关掉、退回原来的桌面。</summary>
     public virtual int IdleLimit => 180;
+    public int? TestIdleLimit; // 只有自检时用
+    public static Action<DeskForm>? TestDrive; // 只有自检时用：代替人去按按钮
     protected virtual void OnCancel() => Close();
     protected int W => LogicalToDeviceUnits(CardWidth);
 

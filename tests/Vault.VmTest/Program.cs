@@ -24,6 +24,7 @@ internal static class Program
         try
         {
             if (!VmGuard.LooksLikeVm(out var pc)) { Console.WriteLine($"这台看起来是真电脑（{pc}），不跑。自动测试只能在虚拟机里做。"); return 2; }
+            if (a is ["--collect"]) { Collect(r); return 0; }
             Process.EnterDebugMode(); // 才能模拟“强行结束管家”
             Directory.CreateDirectory(Rig.Home);
             if (!Rig.Wait(120, () => r.Status() != null))
@@ -50,6 +51,19 @@ internal static class Program
         return r.Fail == 0 ? 0 : 1;
     }
 
+    /// <summary>把查毛病用得上的记录收成一个文件放到桌面。只读，不改任何东西；正常安装的也能用。</summary>
+    private static void Collect(Rig r)
+    {
+        var to = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonDesktopDirectory), "保险柜记录.txt"); var sb = new StringBuilder();
+        void Part(string title, Func<string> get) { sb.Append($"【{title}】\r\n"); try { sb.Append(get().Trim()); } catch (Exception e) { sb.Append("读不到：" + e.Message); } sb.Append("\r\n\r\n"); }
+        sb.Append($"文件夹保险柜 {typeof(Checks).Assembly.GetName().Version?.ToString(3)}　{DateTime.Now:yyyy-MM-dd HH:mm:ss}　Windows {Environment.OSVersion.Version}\r\n\r\n");
+        // 小窗口平常不是用管理员身份开的，记录在登录的那个人名下，所以每个人的都看一眼
+        Part("输密钥时桌面来回的记录", () => string.Join("\r\n", Directory.GetDirectories(Path.GetDirectoryName(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile))!).Select(d => Path.Combine(d, "AppData", "Local", "FolderVault", "桌面来回记录.txt")).Where(File.Exists).Select(File.ReadAllText)));
+        Part("最近两天的开机和关机（12 开机，1074 要求重启，6006 服务都停了，13 关到最后一步，41 和 6008 没正常关完）", () => Rig.Run("powershell.exe", "-NoProfile -Command \"Get-WinEvent -FilterHashtable @{LogName='System';Id=13,41,1074,6006,6008,12;StartTime=(Get-Date).AddDays(-2)} -EA SilentlyContinue | ? { $_.ProviderName -match 'Kernel-General|Kernel-Power|User32|EventLog' } | select -First 120 | % { $_.TimeCreated.ToString('MM-dd HH:mm:ss') + '  ' + $_.Id + '  ' + $_.ProviderName }\"").Out);
+        Part("保险柜的日志", () => r.LogText(400));
+        File.WriteAllText(to, sb.ToString()); Console.WriteLine("收好了，在桌面：保险柜记录.txt");
+    }
+
     private static void Prepare(Rig r, bool enabled)
     {
         if (!enabled)
@@ -72,7 +86,7 @@ internal static class Program
         var steps = new (int No, Action Do)[]
         {
             (1, () => Checks.Machine(r)), (2, () => Checks.PutBait(r)), (3, () => Checks.Outsiders(r)), (4, () => Checks.Fakes(r)), (5, () => Checks.Share(r)), (6, () => Checks.VaultIsNoise(r)), (7, () => Checks.WrongKey(r)),
-            (8, () => { using var s = new Site(); Checks.OneBrowser(r, true, s, big); Checks.OneBrowser(r, false, s, big); }), (9, () => Checks.NoTelegram(r)), (10, () => Checks.KillService(r)), (11, () => { Checks.Pause(r, true); Checks.Pause(r, false); }),
+            (8, () => { using var s = new Site(); Checks.OneBrowser(r, true, s, big); Checks.OneBrowser(r, false, s, big); }), (9, () => Checks.NoTelegram(r)), (10, () => Checks.KillService(r)), (11, () => { Checks.Pause(r, true); Checks.Pause(r, false); }), (12, () => Checks.KeyDesk(r)),
         };
         foreach (var (no, act) in steps) if (only == null || only.Contains(no)) act();
         Checks.ByHand(r);
@@ -229,10 +243,26 @@ internal static class Reboots
         bool ok = Rig.Wait(180, () => r.DriveUp && r.Status()["mounted"]!.GetValue<bool>()) && (r.Row(Checks.Bait) is not { State: "sealed" } row || r.FetchSha(row.Id) == Site.Sha(1, 200_000));
         if (!ok) bad++;
         r.Check(ok, $"第 {n} 次重启后，V 盘自己回来了", $"开机后 {Environment.TickCount64 / 1000} 秒");
+        LastShutdown(r);
         File.WriteAllText(State, $"{n} {times} {bad}");
         if (n < times) { Thread.Sleep(20_000); Restart(r); return; } // 留 20 秒，想停下来的人来得及关掉
         Stop();
         r.Say($"\r\n━━━ 重启 {times} 次，V 盘没回来 {bad} 次 ━━━");
+    }
+    /// <summary>
+    /// 上一次关机是怎么走的。Windows 关到最后一步时会记一条 13 号；要是没记到、只有 41 号，说明是中途被断电或复位的。
+    /// 重启卡住时，看这几行就知道是卡在保险柜停下之前、之后，还是 Windows 已经走完、卡在虚拟机那一头。
+    /// </summary>
+    private static void LastShutdown(Rig r)
+    {
+        try
+        {
+            var stop = r.LogText(400).Split('\n').FirstOrDefault(x => x.Contains("管家正常停下") || x.Contains("没来得及正常收尾")); // 新的在前
+            r.Say("    保险柜自己的记录：" + (stop?.Trim() ?? "没找到"));
+            var x = Rig.Run("powershell.exe", "-NoProfile -Command \"Get-WinEvent -FilterHashtable @{LogName='System';Id=13,41,1074,6006,6008,12;StartTime=(Get-Date).AddMinutes(-40)} -EA SilentlyContinue | ? { $_.ProviderName -match 'Kernel-General|Kernel-Power|User32|EventLog' } | select -First 8 | % { $_.TimeCreated.ToString('HH:mm:ss') + ' ' + $_.Id }\"");
+            r.Say("    Windows 的记录（12 开机，1074 要求重启，6006 服务都停了，13 关到最后一步，41 和 6008 没正常关完）：" + string.Join("，", x.Out.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)));
+        }
+        catch (Exception e) { r.Say("    看不了上次关机的记录：" + e.Message); }
     }
     private static void Restart(Rig r) => Rig.Run("shutdown.exe", "/r /t 10 /c \"保险柜测试：10 秒后重启。想停下请运行 shutdown /a\"");
 }
