@@ -1,0 +1,72 @@
+name: 桌面来回反复试
+on: { push: { branches: [desk-lab] } }
+permissions: { contents: read }
+concurrency: { group: "desk-lab-${{ github.sha }}" }
+jobs:
+  test:
+    name: 反复 ${{ matrix.n }}
+    runs-on: windows-2025
+    timeout-minutes: 40
+    strategy: { fail-fast: false, matrix: { n: [1, 2, 3, 4, 5, 6] } }
+    defaults: { run: { shell: pwsh } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 10.0.x }
+      - name: 取官方 age 工具（核对指纹）
+        run: |
+          Invoke-WebRequest https://github.com/FiloSottile/age/releases/download/v1.2.1/age-v1.2.1-windows-amd64.zip -OutFile age.zip
+          if ((Get-FileHash age.zip).Hash -ne '46DB0DB71F146061F7C8FFFA912CB806AEF1BC8450E27A3ABC1744F0591B89FB') { throw 'age 的指纹不对' }
+          Expand-Archive age.zip out/age
+          "$PWD\out\age\age" >> $env:GITHUB_PATH
+      - name: 规则测试
+        if: ${{ false }}
+        run: |
+          [Console]::OutputEncoding = [Text.Encoding]::UTF8
+          dotnet run --project tests/Vault.Tests -c Release
+      - name: 装官方 WinFsp（先核对签名）
+        if: ${{ !cancelled() }}
+        run: |
+          Invoke-WebRequest https://github.com/winfsp/winfsp/releases/download/v2.2/winfsp-2.2.26323.msi -OutFile winfsp.msi
+          $s = Get-AuthenticodeSignature winfsp.msi
+          if ($s.Status -ne 'Valid') { throw "签名不对：$($s.Status)" }
+          Write-Host $s.SignerCertificate.Subject
+          $p = Start-Process msiexec -ArgumentList '/i','winfsp.msi','/qn' -Wait -PassThru
+          if ($p.ExitCode -notin 0,3010) { throw "WinFsp 没装上：$($p.ExitCode)" }
+      - name: 编译
+        if: ${{ !cancelled() }}
+        run: |
+          bash scripts/publish.sh out/app
+          if ($LASTEXITCODE) { throw '编译没过' }
+          mkdir out/app/official-age; copy out/age/age/age.exe out/app/official-age/
+          dotnet publish src/Vault.KeyTool -c Release -r win-x64 -o out/kt -v q
+          if ($LASTEXITCODE) { throw '钥匙工具编译没过' }
+      - name: 装测试版
+        if: ${{ !cancelled() }}
+        run: |
+          [Console]::OutputEncoding = [Text.Encoding]::UTF8
+          $p = Start-Process out/app/Setup.exe -ArgumentList '/quiet','/test-machine' -Wait -PassThru
+          Get-Content "$env:TEMP/FolderVault-安装记录.txt" -Encoding utf8
+          if ($p.ExitCode) { throw '没装上' }
+      - name: 测试
+        run: ./scripts/ci-run.ps1 -What '--only 2,10' -Minutes 8
+      - name: 反复
+        timeout-minutes: 14
+        run: |
+          [Console]::OutputEncoding = [Text.Encoding]::UTF8
+          dotnet tool install dotnet-stack --tool-path $env:TEMP/t | Out-Null
+          $n = "$env:LOCALAPPDATA/FolderVault/桌面来回记录.txt"; $bad = 0
+          foreach ($i in 1..5) {
+            Remove-Item $n -ErrorAction SilentlyContinue
+            $k = if ($i % 2) { 'fetch','cancel','fetch','ok','fetch','cancel','fetch' } else { 'cancel','ok','paste','idle','new','fetch','fetch' }
+            $f = "$env:TEMP/d$i.txt"; $p = Start-Process "$env:ProgramFiles/FolderVault/FolderVault.exe" -ArgumentList (@('--desk-check', $f) + $k) -PassThru; $null = $p.Handle
+            $ok = $p.WaitForExit(125000); "第 $i 轮：$ok $($p.ExitCode)"
+            if (-not $ok) {
+              $bad++; '--- 旁观者'; Get-Content "$f.watch" -Encoding utf8 | Select-Object -Last 3; '--- 步骤'; Get-Content $n -Encoding utf8 | Select-Object -Last 14
+              '--- 停在哪儿'; & "$env:TEMP/t/dotnet-stack" report -p $p.Id | Select-Object -First 200
+              Get-Process FolderVault* | ForEach-Object { "$($_.Name) $($_.Id) $($_.StartTime)" }
+              '--- 管家'; $s = (Get-CimInstance Win32_Service -Filter "Name='FolderVault'").ProcessId; & "$env:TEMP/t/dotnet-stack" report -p $s 2>&1 | Select-Object -First 160
+              Get-Process FolderVault | Stop-Process -Force; Start-Sleep 3
+            }
+          }
+          if ($bad) { throw "卡住 $bad 轮" }

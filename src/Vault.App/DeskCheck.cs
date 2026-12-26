@@ -87,11 +87,11 @@ internal static class DeskCheck
     /// <summary>真的取一个文件出来：连管家、切桌面、粘贴测试密钥、确定、放到临时文件夹。只在测试模式的保险柜上做，用的是测试密钥。</summary>
     private static string Fetch(Form main)
     {
-        using var c = Ops.Open();
+        SecureDesk.Note("检查：连管家"); using var c = Ops.Open(); SecureDesk.Note("检查：连上了");
         if (!c.Call("status")["testMode"]!.GetValue<bool>()) return "这个保险柜不是测试模式，不做";
         var file = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "FolderVaultTest", "测试密钥-不是真的.txt");
         var hex = File.ReadAllText(file).Trim(); var row = c.List(out _).First(x => x.State == "sealed" && x.Name == "诱饵.txt");
-        var to = Directory.CreateTempSubdirectory("桌面检查-").FullName;
+        SecureDesk.Note("检查：找到文件了"); var to = Directory.CreateTempSubdirectory("桌面检查-").FullName;
         DeskForm.TestDrive = async f => { await Task.Delay(1500); Clipboard.SetText(hex); Press(f, "粘贴"); await Task.Delay(700); Press(f, "确定"); };
         try
         {
