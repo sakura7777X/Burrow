@@ -1,4 +1,4 @@
-﻿文件夹保险柜按 AGPL-3.0 公开（全文见上一层的 LICENSE.txt）。源代码：https://github.com/sakura7777X/Burrow
+﻿文件夹保险柜按 AGPL-3.0 公开（全文见上一层的 LICENSE.txt）。源代码：https://github.com/sakura7777X/r0box
 
 里面用到了别人写的这些东西，各自的许可证全文在这个文件夹里：
 
