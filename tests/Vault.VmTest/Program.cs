@@ -58,10 +58,17 @@ internal static class Program
         void Part(string title, Func<string> get) { sb.Append($"【{title}】\r\n"); try { sb.Append(get().Trim()); } catch (Exception e) { sb.Append("读不到：" + e.Message); } sb.Append("\r\n\r\n"); }
         sb.Append($"文件夹保险柜 {typeof(Checks).Assembly.GetName().Version?.ToString(3)}　{DateTime.Now:yyyy-MM-dd HH:mm:ss}　Windows {Environment.OSVersion.Version}\r\n\r\n");
         // 小窗口平常不是用管理员身份开的，记录在登录的那个人名下，所以每个人的都看一眼
-        Part("输密钥时桌面来回的记录", () => string.Join("\r\n", Directory.GetDirectories(Path.GetDirectoryName(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile))!).Select(d => Path.Combine(d, "AppData", "Local", "FolderVault", "桌面来回记录.txt")).Where(File.Exists).Select(File.ReadAllText)));
+        Part("输密钥时桌面来回的记录", () => string.Join("\r\n", Directory.GetDirectories(Path.GetDirectoryName(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile))!).Select(d => Path.Combine(d, "AppData", "Local", "FolderVault", "桌面来回记录.txt")).Where(File.Exists).Select(File.ReadAllText)) is { Length: > 0 } t ? t : "还没有记录（没有用过输密钥的画面）");
         Part("最近两天的开机和关机（12 开机，1074 要求重启，6006 服务都停了，13 关到最后一步，41 和 6008 没正常关完）", () => Rig.Run("powershell.exe", "-NoProfile -Command \"Get-WinEvent -FilterHashtable @{LogName='System';Id=13,41,1074,6006,6008,12;StartTime=(Get-Date).AddDays(-2)} -EA SilentlyContinue | ? { $_.ProviderName -match 'Kernel-General|Kernel-Power|User32|EventLog' } | select -First 120 | % { $_.TimeCreated.ToString('MM-dd HH:mm:ss') + '  ' + $_.Id + '  ' + $_.ProviderName }\"").Out);
-        Part("保险柜的日志", () => r.LogText(400));
-        File.WriteAllText(to, sb.ToString()); Console.WriteLine("收好了，在桌面：保险柜记录.txt");
+        // 管家只肯和装在安装文件夹里的程序说话。正常安装时那里没有这个测试工具，去敲门只会被拒绝，还会在日志里记一笔“冒充小窗口”，所以不敲
+        bool inside = string.Equals(AppContext.BaseDirectory.TrimEnd('\\'), Install.DefaultDir, StringComparison.OrdinalIgnoreCase); string? noLog = null;
+        const string how = "要看日志，请打开“文件夹保险柜”小窗口，点“日志”那一页，拍张照一起发。";
+        Part("保险柜的日志", () =>
+        {
+            if (!inside) return noLog = "没有收进来。正常安装时，管家只把日志给小窗口看，不给这个工具看，这不是毛病。" + how;
+            try { return r.LogText(400); } catch (Exception e) when (e is VaultException or IOException or UnauthorizedAccessException) { return noLog = "没有收进来，管家没有回答（" + e.Message + "）。" + how; }
+        });
+        File.WriteAllText(to, sb.ToString()); Console.WriteLine("收好了，在桌面：保险柜记录.txt"); if (noLog != null) Console.WriteLine("\n注意，保险柜的日志" + noLog);
     }
 
     private static void Prepare(Rig r, bool enabled)

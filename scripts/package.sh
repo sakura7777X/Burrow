@@ -8,6 +8,7 @@ scripts/publish.sh "$K/app"
 dotnet publish src/Vault.KeyTool -c Release -r win-x64 -o "$W/kt" -v q; cp "$W/kt/钥匙工具.exe" "$K/"
 [ -n "$AGE" ] && mkdir "$K/app/official-age" && cp "$AGE/age.exe" "$AGE/LICENSE" "$K/app/official-age/"
 rm -f "$K/app/"*.pdb
+cp LICENSE "$K/LICENSE.txt"; mkdir "$K/许可证"; cp licenses/* "$K/许可证/"
 if grep -q "DEVSHOT\|DevShot" "$K/app/FolderVault.dll"; then echo "混进了开发用的截图功能"; exit 1; fi
 rm -f "$OUT/文件夹保险柜.zip"
 python3 -I - "$W" "$OUT/文件夹保险柜.zip" <<'PY'

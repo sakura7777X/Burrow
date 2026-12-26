@@ -1,0 +1,11 @@
+﻿文件夹保险柜按 AGPL-3.0 公开（全文见上一层的 LICENSE.txt）。源代码：https://github.com/sakura7777X/Burrow
+
+里面用到了别人写的这些东西，各自的许可证全文在这个文件夹里：
+
+- WinFsp - Windows File System Proxy, Copyright (C) Bill Zissimopoulos
+  https://github.com/winfsp/winfsp　（GPLv3；程序里带的是它的 winfsp-msil.dll。驱动要你自己从官方页下载，压缩包里没有）
+- AgeSharp, Copyright (c) 2025 pscheid　https://github.com/pscheid92/AgeSharp　（MIT）
+- Bouncy Castle, Copyright (c) Legion of the Bouncy Castle Inc.　（MIT）
+- SSH.NET　https://github.com/sshnet/SSH.NET　（MIT）
+- .NET 运行环境, Copyright (c) .NET Foundation and Contributors　（MIT）
+- 官方 age 工具　https://github.com/FiloSottile/age　（BSD，许可证在 app\official-age 里）

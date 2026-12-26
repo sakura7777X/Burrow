@@ -52,6 +52,22 @@ jobs:
           mkdir out/app/official-age; copy out/age/age/age.exe out/app/official-age/
           dotnet publish src/Vault.KeyTool -c Release -r win-x64 -o out/kt -v q
           if ($LASTEXITCODE) { throw '钥匙工具编译没过' }
+      - name: 正常安装后“收集记录”也能用
+        timeout-minutes: 6
+        if: ${{ !cancelled() && matrix.name == '强行结束' }}
+        run: |
+          [Console]::OutputEncoding = [Text.Encoding]::UTF8
+          $k = "$env:TEMP/压缩包/文件夹保险柜"; mkdir $k -Force | Out-Null; Copy-Item kit/* $k -Recurse; Copy-Item out/app $k/app -Recurse
+          $p = Start-Process $k/app/Setup.exe -ArgumentList '/quiet' -Wait -PassThru; if ($p.ExitCode) { throw '没装上' }
+          if (Test-Path "$env:ProgramFiles/FolderVault/VaultVmTest.exe") { throw '正常安装不该带测试工具' }
+          $q = Start-Process "$env:ProgramFiles/FolderVault/FolderVault.exe" -ArgumentList '--desk-check', "$env:TEMP/n.txt", 'cancel' -PassThru; $q.WaitForExit(60000)
+          Start-Process cmd.exe -ArgumentList '/d', '/c', "`"$k/虚拟机测试/6-收集记录.cmd`"" -WorkingDirectory $env:TEMP
+          $f = 'C:/Users/Public/Desktop/保险柜记录.txt'; foreach ($i in 1..30) { Start-Sleep 1; if (Test-Path $f) { break } }; Start-Sleep 1
+          $t = Get-Content $f -Encoding utf8; $t
+          if (-not ($t -match '窗口关了') -or -not ($t -match '没有收进来。正常安装时')) { throw '记录不对' }
+          Get-Process VaultVmTest -ErrorAction SilentlyContinue | Stop-Process -Force; Remove-Item $f
+          $p = Start-Process "$env:ProgramFiles/FolderVault/Setup.exe" -ArgumentList '/quiet', '/uninstall' -Wait -PassThru; Start-Sleep 8
+          if ($p.ExitCode -or (Test-Path "$env:ProgramFiles/FolderVault")) { throw '没卸干净' }
       - name: 装测试版
         if: ${{ !cancelled() }}
         run: |
