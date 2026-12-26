@@ -39,7 +39,7 @@ internal static class SecureDesk
 
             using var back = new EventWaitHandle(false, EventResetMode.ManualReset, @"Local\" + name + "-back");
             using var beat = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\" + name + "-beat");
-            using var helper = StartHelper(name, home);
+            Note("桌面建好了，叫小帮手"); using var helper = StartHelper(name, home); Note("小帮手叫完了");
             bool shown = false; Exception? error = null;
             var t = new Thread(() =>
             {
@@ -47,7 +47,7 @@ internal static class SecureDesk
                 {
                     if (!SetThreadDesktop(desk)) { Note("进不了干净桌面 " + Marshal.GetLastWin32Error()); return; } // 必须在建任何窗口之前
                     ImmDisableIME(0); // 密钥只有数字和字母，用不着输入法。有的输入法在单独的桌面上会卡住
-                    using var f = make();
+                    using var f = make(); Note("窗口做好了");
                     f.FormClosed += (_, _) => { Note("窗口关了"); Set(back); };
                     // 忘了关、或者卡住：一段时间没动静就（输密钥 3 分钟，抄新密钥 30 分钟）自动退回原来的桌面，不把人困在这里
                     long since = Environment.TickCount64;
@@ -55,7 +55,7 @@ internal static class SecureDesk
                     idle.Tick += (_, _) => { Set(beat); if (IsSet(back) || Math.Min(IdleSeconds(), (Environment.TickCount64 - since) / 1000.0) > (f is DeskForm d ? d.TestIdleLimit ?? d.IdleLimit : 180)) f.Close(); };
                     f.Shown += (_, _) =>
                     {
-                        MarkAway(); shown = SwitchDesktop(desk); Note($"过去：{shown}"); since = Environment.TickCount64;
+                        Note("窗口摆好了，要切过去"); MarkAway(); shown = SwitchDesktop(desk); Note($"过去：{shown}"); since = Environment.TickCount64;
                         if (!shown) { ForgetStuck(); f.Close(); } else { f.Activate(); idle.Start(); }
                     };
                     Application.Run(f);
